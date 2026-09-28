@@ -264,7 +264,7 @@ button:focus-visible {
   gap: clamp(28px, 3vw, 40px);
   align-items: center;
 }
-.hello {
+.topline {
   display: inline-block;
   padding: 4px 16px;
   margin-bottom: 20px;
@@ -721,6 +721,7 @@ button:focus-visible {
 .tech-logo img {
   width: 34px;
   height: 34px;
+  object-fit: contain;
 }
 .tech-logo.text {
   background: var(--surface-2);
@@ -730,6 +731,29 @@ button:focus-visible {
 }
 .tech:hover .tech-logo {
   transform: translateY(-5px);
+}
+.tech-name {
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.25;
+}
+.skill.featured .tech-name {
+  color: #ffffff;
+}
+.tech-desc {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.25;
+  margin-top: -4px;
+  max-width: 100px;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.skill.featured .tech-desc {
+  color: rgba(255, 255, 255, 0.85);
 }
 
 /* First panel is the highlighted gradient card */

@@ -1,0 +1,75 @@
+PORTFOLIO CONTENT TRANSFER
+==========================
+
+This file collects the real portfolio content found in the original index.php.
+Use it to enter or verify values in the CMS at http://localhost/portfolio_ADS/cms/.
+The current Home database row is preserved. Content below has not been imported automatically.
+
+HOME
+----
+Greeting name: Graziella Marife Saavedra
+Headline: Graziella Marife Saavedra
+Professional role: Aspiring Full-Stack Developer
+Introduction: I create web applications by combining thoughtful frontend experiences with functional backend systems and databases.
+Primary action: Let's Work Together
+Resume action: Download Resume
+Resume file: assets/resume.pdf
+
+ABOUT
+-----
+Biography paragraph 1: I'm a Computer Science student who enjoys turning ideas into working web applications. I started with frontend development and I'm now learning how the backend and databases fit behind every screen.
+
+Biography paragraph 2: I'm interested in both sides of the stack, and I like building practical software that solves real problems. Right now I'm focused on growing into a full-stack developer, one project at a time.
+Profile image path in original page: public/storage/images/profile-image.jpg
+
+EXPERIENCE
+----------
+Year: 2026
+Position: ICT / Web Development Intern
+Organization: Not provided in the original page
+Responsibilities:
+- Developed web-based systems
+- Worked with PHP, Laravel, and MySQL
+- Implemented CRUD functionality
+- Worked with authentication
+- Tested and debugged application features
+
+SKILLS
+------
+Frontend: HTML, CSS, JavaScript, TypeScript, React, Tailwind CSS
+Backend: PHP, Laravel, REST API, Authentication, CRUD
+Database: MySQL, SQL, Database Design
+Tools: Git, GitHub, VS Code, Postman, XAMPP
+
+PROJECTS
+--------
+Project 1 name: LMS Management System
+Description: A web-based learning management system designed to manage users, assessments, learning materials, and student activities.
+Image overlay text: Users, Assessments, Learning materials
+Technologies: Laravel, PHP, MySQL, Tailwind
+GitHub URL: Not provided in the original page
+Live demo URL: Not provided in the original page
+Screenshot path: public/storage/images/projects/project-1.jpg
+
+The original page had two additional project cards, but their names, descriptions, and highlights were template prompts rather than completed project information. Their screenshot paths were:
+- public/storage/images/projects/project-2.jpg
+- public/storage/images/projects/project-3.jpg
+
+EDUCATION
+---------
+Degree: Bachelor of Science in Computer Science
+Institution: Not provided in the original page
+Years: Not provided in the original page
+Details: Currently pursuing a Bachelor of Science in Computer Science, with an interest in web development, software engineering, databases, and full-stack application development.
+Areas of focus: Web Development, Software Development, Database Systems, Programming, Systems Analysis and Design
+
+CONTACT
+-------
+Contact message: I'm open to internships, freelance opportunities, collaborations, and web development projects.
+Email address: Not provided in the original page
+GitHub profile: Not provided in the original page
+LinkedIn profile: Not provided in the original page
+
+DATABASE STATUS
+---------------
+A Home record already exists in portfolio_cms_content. Its headline, role, and introduction are saved there. Its greeting field contained a template marker; the updated CMS and public page treat bracket-only template markers as blank without deleting the database record.
