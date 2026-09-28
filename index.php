@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>[YOUR NAME] | Aspiring Full-Stack Developer</title>
+    <title>GM | Aspiring Full-Stack Developer</title>
     <meta name="description" content="Portfolio of a Computer Science student building toward full-stack development.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,17 +17,17 @@
     <!-- ============ NAVIGATION ============ -->
     <header class="navbar">
         <div class="container nav-inner">
-            <a href="#home" class="logo">[YOUR NAME]</a>
+            <a href="#home" class="logo">GM</a>
             <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <nav class="nav-links" id="navLinks">
                 <a href="#home">Home</a>
                 <a href="#about">About</a>
-                <a href="#education">Education</a>
+                <a href="#experience">Experience</a>
                 <a href="#skills">Skills</a>
                 <a href="#projects">Projects</a>
-                <a href="#experience">Experience</a>
+                <a href="#education">Education</a>
                 <a href="#contact">Contact</a>
             </nav>
         </div>
@@ -37,36 +37,48 @@
 
         <!-- ============ HERO ============ -->
         <section id="home" class="hero">
+            <!-- Hero background decoration (purely visual) -->
+            <div class="hero-bg" aria-hidden="true">
+                <span class="bg-shape bg-ring"></span>
+                <span class="bg-shape bg-square"></span>
+                <span class="bg-sym bg-sym-1">{ }</span>
+                <span class="bg-sym bg-sym-2">&lt;/&gt;</span>
+                <span class="bg-sym bg-sym-3">SELECT *</span>
+                <span class="bg-sym bg-sym-4">=&gt;</span>
+            </div>
             <div class="container hero-grid">
                 <div class="hero-text">
-                    <p class="hello">Hello, I'm [YOUR NAME].</p>
-                    <h1>I build for the web.</h1>
-                    <p class="gradient-text hero-role">Aspiring Full-Stack Developer</p>
+                    <p class="hello">Hello, I'm</p>
+                    <h1>GRAZIELLA MARIFE SAAVEDRA</h1>
+                    <p class="hero-role">Aspiring Full-Stack Developer</p>
                     <p class="lead">I create web applications by combining thoughtful frontend experiences with
                         functional backend systems and databases.</p>
                     <div class="btn-row">
-                        <a href="#projects" class="btn btn-primary">View My Projects</a>
-                        <a href="#contact" class="btn btn-outline">Contact Me</a>
+                        <a href="#contact" class="btn btn-primary" download>Let's Work Together</a>
+                        <a href="assets/resume.pdf" class="btn btn-outline" download>Download Resume</a>
                     </div>
                 </div>
 
-                <!-- Artistic hero visual: glowing orb + code card + floating stack badges -->
-                <div class="hero-visual" aria-hidden="true">
-                    <div class="orb"></div>
-                    <div class="ring ring-1"></div>
-                    <div class="ring ring-2"></div>
-                    <div class="code-card">
-                        <div class="dots"><i></i><i></i><i></i></div>
-                        <div class="code-icon">&lt;/&gt;</div>
-                        <p><span class="c-purple">const</span> stack = [</p>
-                        <p>&nbsp;&nbsp;<span class="c-pink">"Frontend"</span>,</p>
-                        <p>&nbsp;&nbsp;<span class="c-pink">"Backend"</span>,</p>
-                        <p>&nbsp;&nbsp;<span class="c-pink">"Database"</span></p>
-                        <p>];</p>
+                <div class="hero-visual">
+                    <div class="hero-showcase">
+                        <a href="#projects" class="showcase-feature">
+                            <img src="public/storage/images/projects/project-1.jpg"
+                                alt="Preview of the LMS Management System project">
+                            <span class="showcase-tint" aria-hidden="true"></span>
+                            <span class="showcase-caption">
+                                <span class="showcase-type">Learning management system</span>
+                                <strong>LMS Management System</strong>
+                            </span>
+                        </a>
+                        <div class="showcase-footer">
+                            <div class="showcase-thumbnails" aria-hidden="true">
+                                <img src="public/storage/images/projects/project-2.jpg" alt="">
+                                <img src="public/storage/images/projects/project-3.jpg" alt="">
+                            </div>
+                            <a href="#projects" class="btn btn-outline btn-sm">View My Projects <span
+                                    aria-hidden="true">&rarr;</span></a>
+                        </div>
                     </div>
-                    <span class="chip chip-1">Frontend</span>
-                    <span class="chip chip-2">Backend</span>
-                    <span class="chip chip-3">Database</span>
                 </div>
             </div>
         </section>
@@ -76,8 +88,10 @@
             <div class="container about-grid">
                 <div class="photo-frame">
                     <!-- Replace with your own photo: public/storage/images/profile-image.jpg -->
-                    <img src="public/storage/images/profile-image.jpg" alt="Photo of [YOUR NAME]" onerror="this.style.display='none'">
-                    <span class="photo-placeholder">Add your photo<br><small>public/storage/images/profile-image.jpg</small></span>
+                    <img src="public/storage/images/profile-image.jpg" alt="Photo of [YOUR NAME]"
+                        onerror="this.style.display='none'">
+                    <span class="photo-placeholder">Add your
+                        photo<br><small>public/storage/images/profile-image.jpg</small></span>
                 </div>
                 <div>
                     <h2 class="section-title">About Me</h2>
@@ -87,77 +101,118 @@
                     <p>I'm interested in both sides of the stack, and I like building practical software that solves
                         real problems. Right now I'm focused on growing into a full-stack developer, one project at a
                         time.</p>
-                    <a href="assets/resume.pdf" class="btn btn-primary" download>Download Resume</a>
                 </div>
             </div>
         </section>
 
-        <!-- ============ EDUCATION ============ -->
-        <!-- To add another entry, copy one <article class="card timeline-item"> block -->
-        <section id="education" class="section reveal">
-            <div class="container narrow">
-                <h2 class="section-title">Education</h2>
-                <div class="timeline">
-                    <article class="card timeline-item">
-                        <span class="date">[START YEAR] – [EXPECTED GRADUATION YEAR]</span>
-                        <h3>Bachelor of Science in Computer Science</h3>
-                        <p class="muted">[UNIVERSITY NAME]</p>
-                        <p>Currently pursuing a Bachelor of Science in Computer Science, with an interest in web
-                            development, software engineering, databases, and full-stack application development.</p>
-                        <ul class="tags">
-                            <li>Web Development</li>
-                            <li>Software Development</li>
-                            <li>Database Systems</li>
-                            <li>Programming</li>
-                            <li>Systems Analysis and Design</li>
-                        </ul>
-                    </article>
-                </div>
+        <!-- ============ EXPERIENCE ============ -->
+        <!-- To add another job, copy one <article class="exp-item"> block -->
+        <section id="experience" class="section reveal">
+            <div class="container">
+                <h2 class="section-title">Experience</h2>
+                <article class="exp-item">
+                    <div class="exp-side">
+                        <span class="exp-year">2026</span>
+                        <h3>ICT / Web Development Intern</h3>
+                        <p class="muted">[ORGANIZATION]</p>
+                    </div>
+                    <ul class="exp-tasks">
+                        <li>Developed web-based systems</li>
+                        <li>Worked with PHP, Laravel, and MySQL</li>
+                        <li>Implemented CRUD functionality</li>
+                        <li>Worked with authentication</li>
+                        <li>Tested and debugged application features</li>
+                    </ul>
+                </article>
             </div>
         </section>
 
         <!-- ============ SKILLS ============ -->
+        <!-- Logos live in public/storage/images/tech/. To add a skill, copy one <li class="tech"> line -->
         <section id="skills" class="section reveal">
             <div class="container">
                 <h2 class="section-title">Skills</h2>
                 <div class="skills-grid">
-                    <div class="card">
-                        <h3>Frontend</h3>
-                        <ul class="tags">
-                            <li>HTML</li>
-                            <li>CSS</li>
-                            <li>JavaScript</li>
-                            <li>TypeScript</li>
-                            <li>React</li>
-                            <li>Tailwind CSS</li>
+                    <div class="card skill featured">
+                        <div class="skill-head">
+                            <span class="icon">&lt;/&gt;</span>
+                            <div>
+                                <h3>Frontend</h3>
+                                <p>Interfaces people see and use</p>
+                            </div>
+                        </div>
+                        <ul class="tech-grid">
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/html5.svg"
+                                        alt="" loading="lazy"></span>HTML</li>
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/css3.svg"
+                                        alt="" loading="lazy"></span>CSS</li>
+                            <li class="tech"><span class="tech-logo"><img
+                                        src="public/storage/images/tech/javascript.svg" alt=""
+                                        loading="lazy"></span>JavaScript</li>
+                            <li class="tech"><span class="tech-logo"><img
+                                        src="public/storage/images/tech/typescript.svg" alt=""
+                                        loading="lazy"></span>TypeScript</li>
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/react.svg"
+                                        alt="" loading="lazy"></span>React</li>
+                            <li class="tech"><span class="tech-logo"><img
+                                        src="public/storage/images/tech/tailwindcss.svg" alt=""
+                                        loading="lazy"></span>Tailwind CSS</li>
                         </ul>
                     </div>
-                    <div class="card">
-                        <h3>Backend</h3>
-                        <ul class="tags">
-                            <li>PHP</li>
-                            <li>Laravel</li>
-                            <li>REST API</li>
-                            <li>Authentication</li>
-                            <li>CRUD</li>
+
+                    <div class="card skill">
+                        <div class="skill-head">
+                            <span class="icon">{ }</span>
+                            <div>
+                                <h3>Backend</h3>
+                                <p>Logic, APIs and authentication</p>
+                            </div>
+                        </div>
+                        <ul class="tech-grid">
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/php.svg"
+                                        alt="" loading="lazy"></span>PHP</li>
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/laravel.svg"
+                                        alt="" loading="lazy"></span>Laravel</li>
+                            <li class="tech"><span class="tech-logo text">API</span>REST API</li>
+                            <li class="tech"><span class="tech-logo text">Auth</span>Authentication</li>
+                            <li class="tech"><span class="tech-logo text">CRUD</span>CRUD</li>
                         </ul>
                     </div>
-                    <div class="card">
-                        <h3>Database</h3>
-                        <ul class="tags">
-                            <li>MySQL</li>
-                            <li>SQL</li>
-                            <li>Database Design</li>
+
+                    <div class="card skill">
+                        <div class="skill-head">
+                            <span class="icon">DB</span>
+                            <div>
+                                <h3>Database</h3>
+                                <p>Storing and querying data</p>
+                            </div>
+                        </div>
+                        <ul class="tech-grid">
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/mysql.svg"
+                                        alt="" loading="lazy"></span>MySQL</li>
+                            <li class="tech"><span class="tech-logo text">SQL</span>SQL</li>
+                            <li class="tech"><span class="tech-logo text">ERD</span>Database Design</li>
                         </ul>
                     </div>
-                    <div class="card">
-                        <h3>Tools</h3>
-                        <ul class="tags">
-                            <li>Git</li>
-                            <li>GitHub</li>
-                            <li>VS Code</li>
-                            <li>Postman</li>
-                            <li>XAMPP</li>
+
+                    <div class="card skill">
+                        <div class="skill-head">
+                            <span class="icon">&#9881;</span>
+                            <div>
+                                <h3>Tools</h3>
+                                <p>How I build, test and ship</p>
+                            </div>
+                        </div>
+                        <ul class="tech-grid">
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/git.svg"
+                                        alt="" loading="lazy"></span>Git</li>
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/github.svg"
+                                        alt="" loading="lazy"></span>GitHub</li>
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/vscode.svg"
+                                        alt="" loading="lazy"></span>VS Code</li>
+                            <li class="tech"><span class="tech-logo"><img src="public/storage/images/tech/postman.svg"
+                                        alt="" loading="lazy"></span>Postman</li>
+                            <li class="tech"><span class="tech-logo text">XA</span>XAMPP</li>
                         </ul>
                     </div>
                 </div>
@@ -168,13 +223,13 @@
         <!-- To add a project, copy one <article class="project"> block -->
         <section id="projects" class="section reveal">
             <div class="container">
-                <h2 class="section-title">Featured Projects</h2>
+                <h2 class="section-title">My Projects</h2>
                 <div class="projects-grid">
 
                     <article class="project card">
                         <div class="project-img">
-                            <img src="public/storage/images/projects/project-1.jpg" alt="LMS Management System screenshot"
-                                onerror="this.style.display='none'">
+                            <img src="public/storage/images/projects/project-1.jpg"
+                                alt="LMS Management System screenshot" onerror="this.style.display='none'">
                             <div class="project-overlay">Users · Assessments · Learning materials</div>
                         </div>
                         <div class="project-body">
@@ -239,37 +294,37 @@
             </div>
         </section>
 
-        <!-- ============ EXPERIENCE ============ -->
-        <section id="experience" class="section reveal">
-            <div class="container narrow">
-                <h2 class="section-title">Experience</h2>
-                <div class="timeline">
-                    <article class="card timeline-item">
-                        <span class="date">2026</span>
-                        <h3>ICT / Web Development Intern</h3>
-                        <p class="muted">[ORGANIZATION]</p>
-                        <ul class="bullets">
-                            <li>Developed web-based systems</li>
-                            <li>Worked with PHP, Laravel, and MySQL</li>
-                            <li>Implemented CRUD functionality</li>
-                            <li>Worked with authentication</li>
-                            <li>Tested and debugged application features</li>
-                        </ul>
+        <!-- ============ EDUCATION ============ -->
+        <!-- To add another entry, copy one <article class="edu-item"> block (entries sit side by side) -->
+        <section id="education" class="section reveal">
+            <div class="container">
+                <h2 class="section-title">Education</h2>
+                <div class="edu-track">
+                    <article class="edu-item">
+                        <div class="edu-marker">
+                            <span class="edu-dot"></span>
+                            <span class="date">[START YEAR] – [EXPECTED GRADUATION YEAR]</span>
+                        </div>
+                        <div class="card edu-card">
+                            <div class="edu-main">
+                                <h3>Bachelor of Science in Computer Science</h3>
+                                <p class="muted">[UNIVERSITY NAME]</p>
+                            </div>
+                            <div class="edu-detail">
+                                <p>Currently pursuing a Bachelor of Science in Computer Science, with an interest in web
+                                    development, software engineering, databases, and full-stack application
+                                    development.</p>
+                                <ul class="tags">
+                                    <li>Web Development</li>
+                                    <li>Software Development</li>
+                                    <li>Database Systems</li>
+                                    <li>Programming</li>
+                                    <li>Systems Analysis and Design</li>
+                                </ul>
+                            </div>
+                        </div>
                     </article>
                 </div>
-            </div>
-        </section>
-
-        <!-- ============ DEVELOPMENT JOURNEY ============ -->
-        <section class="section reveal">
-            <div class="container narrow">
-                <h2 class="section-title">My Development Journey</h2>
-                <ol class="journey">
-                    <li><strong>Frontend</strong><span>UI &amp; Interaction</span></li>
-                    <li><strong>Backend</strong><span>APIs &amp; Application Logic</span></li>
-                    <li><strong>Database</strong><span>Data &amp; Storage</span></li>
-                    <li class="goal"><strong>Full-Stack Development</strong><span>Where it all connects</span></li>
-                </ol>
             </div>
         </section>
 
