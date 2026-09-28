@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/public/css/style.css">
+    <link rel="stylesheet" href="public/css/styles.css">
 </head>
 
 <body>
@@ -75,9 +75,9 @@
         <section id="about" class="section reveal">
             <div class="container about-grid">
                 <div class="photo-frame">
-                    <!-- Replace with your own photo: images/profile.jpg -->
-                    <img src="images/profile.jpg" alt="Photo of [YOUR NAME]" onerror="this.style.display='none'">
-                    <span class="photo-placeholder">Add your photo<br><small>images/profile.jpg</small></span>
+                    <!-- Replace with your own photo: public/storage/images/profile-image.jpg -->
+                    <img src="public/storage/images/profile-image.jpg" alt="Photo of [YOUR NAME]" onerror="this.style.display='none'">
+                    <span class="photo-placeholder">Add your photo<br><small>public/storage/images/profile-image.jpg</small></span>
                 </div>
                 <div>
                     <h2 class="section-title">About Me</h2>
@@ -173,7 +173,7 @@
 
                     <article class="project card">
                         <div class="project-img">
-                            <img src="images/projects/project-1.jpg" alt="LMS Management System screenshot"
+                            <img src="public/storage/images/projects/project-1.jpg" alt="LMS Management System screenshot"
                                 onerror="this.style.display='none'">
                             <div class="project-overlay">Users · Assessments · Learning materials</div>
                         </div>
@@ -196,7 +196,7 @@
 
                     <article class="project card">
                         <div class="project-img">
-                            <img src="images/projects/project-2.jpg" alt="Project 2 screenshot"
+                            <img src="public/storage/images/projects/project-2.jpg" alt="Project 2 screenshot"
                                 onerror="this.style.display='none'">
                             <div class="project-overlay">[PROJECT HIGHLIGHT]</div>
                         </div>
@@ -217,7 +217,7 @@
 
                     <article class="project card">
                         <div class="project-img">
-                            <img src="images/projects/project-3.jpg" alt="Project 3 screenshot"
+                            <img src="public/storage/images/projects/project-3.jpg" alt="Project 3 screenshot"
                                 onerror="this.style.display='none'">
                             <div class="project-overlay">[PROJECT HIGHLIGHT]</div>
                         </div>
