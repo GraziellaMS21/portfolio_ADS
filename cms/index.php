@@ -30,35 +30,35 @@ function cleanCmsContent($value)
 function fieldHint(string $label): string
 {
     $hints = [
-        'Greeting' => 'e.g. Create a Greeting',
-        'Headline' => 'e.g. Full-Stack Developer',
-        'Professional role' => 'e.g. Aspiring Web Developer',
-        'Introduction' => 'e.g. Describe what you build',
-        'Biography' => 'e.g. Write a short introduction about yourself',
-        'Year' => 'e.g. 2026',
-        'Position' => 'e.g. Web Development Intern',
-        'Organization' => 'e.g. Company or school name',
-        'Responsibilities' => 'Type and press Enter or comma to add a responsibility...',
-        'Category' => 'e.g. Frontend',
-        'Skill' => 'e.g. JavaScript',
-        'Short description' => 'e.g. Building interactive interfaces',
-        'Project name' => 'e.g. Portfolio website',
-        'Description' => 'e.g. Describe what the project does',
-        'Image overlay text' => 'e.g. Users, reports, and analytics',
-        'Technologies' => 'Type and press Enter or comma to add a technology...',
-        'GitHub URL' => 'e.g. https://github.com/username/project',
-        'Live demo URL' => 'e.g. https://example.com',
-        'Years' => 'e.g. 2024 to 2026',
-        'Degree or program' => 'e.g. BS Computer Science',
-        'Institution' => 'e.g. University name',
-        'Details' => 'e.g. Describe your studies',
-        'Areas of focus' => 'Type and press Enter or comma to add an area of focus...',
-        'Contact message' => 'e.g. Describe how visitors can contact you',
-        'Email address' => 'e.g. name@example.com',
-        'GitHub username or URL' => 'e.g. username or profile URL',
-        'LinkedIn username or URL' => 'e.g. username or profile URL',
+        'Greeting' => 'e.g., Hi! This is',
+        'Headline' => 'e.g., Graziella Marife Saavedra',
+        'Professional role' => 'e.g., Aspiring Full-Stack Developer',
+        'Introduction' => 'e.g., I create web applications by combining thoughtful frontend experiences with functional backend systems and databases.',
+        'Biography' => "e.g., I'm a Computer Science student who enjoys turning ideas into working web applications...",
+        'Year' => 'e.g., 2026',
+        'Position' => 'e.g., ICT / Web Development Intern',
+        'Organization' => 'e.g., DepEd Zamboanga',
+        'Responsibilities' => 'e.g., Developed web-based systems using PHP, Laravel, and MySQL',
+        'Category' => 'e.g., Frontend, Backend, Database, Tools',
+        'Skill' => 'e.g., HTML, CSS, JavaScript, PHP, Laravel, MySQL',
+        'Short description' => 'e.g., UI, styling & interactivity',
+        'Project name' => 'e.g., LMS Management System',
+        'Description' => 'e.g., A full-stack learning management platform built to streamline user roles, assessments, and digital modules.',
+        'Image overlay text' => 'e.g., Users, Assessments, Learning materials',
+        'Technologies' => 'e.g., Laravel, PHP, MySQL, JavaScript, Tailwind CSS',
+        'GitHub URL' => 'e.g., https://github.com/GraziellaMS21/project-repo',
+        'Live demo URL' => 'e.g., https://example.com',
+        'Years' => 'e.g., 2024 – Present',
+        'Degree or program' => 'e.g., Bachelor of Science in Computer Science',
+        'Institution' => 'e.g., Western Mindanao State University',
+        'Details' => 'e.g., Focus on software engineering, relational databases, and web application development.',
+        'Areas of focus' => 'e.g., Data Structures, Database Systems, Web Development',
+        'Contact message' => 'e.g., Have a project, internship, or collaboration in mind? Send a message directly.',
+        'Email address' => 'e.g., graziellamssaavedra06@gmail.com',
+        'GitHub username or URL' => 'e.g., https://github.com/GraziellaMS21',
+        'LinkedIn username or URL' => 'e.g., https://www.linkedin.com/in/graziella-marife-saavedra-32b37a3a7/',
     ];
-    return $hints[$label] ?? 'e.g. Enter ' . strtolower($label);
+    return $hints[$label] ?? 'e.g., Enter ' . strtolower($label);
 }
 
 function textValue($value): string
@@ -480,8 +480,8 @@ if ($db !== null) {
                     <a class="nav-link<?= $selectedSection === $key ? ' active' : '' ?>" href="?section=<?= h($key) ?>"><span class="nav-icon fa-solid <?= h($navIcons[$key]) ?>" aria-hidden="true"></span><?= h($definition['label']) ?></a>
                 <?php endforeach; ?>
                 </nav>
-                <div class="nav-label">Layout &amp; settings</div>
-                <nav class="nav-list" aria-label="Layout settings">
+                <div class="nav-label">Settings</div>
+                <nav class="nav-list" aria-label="Settings">
                 <a class="nav-link<?= $selectedSection === 'layout' ? ' active' : '' ?>" href="?section=layout"><span
                     class="nav-icon fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></span>Layout Settings</a>
             </nav>
@@ -515,7 +515,18 @@ if ($db !== null) {
                                 </li>
                             <?php endforeach; ?>
                         </ol>
-                        <div class="actions"><button class="button" type="submit" name="save_order" value="1" disabled><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save section order</button>
+                        <div class="reset-content-row">
+                            <div class="reset-content-info">
+                                <strong>Reset / Clear Content</strong>
+                                <p class="help">Clear all input fields across every CMS section without overwriting the database until you save.</p>
+                            </div>
+                            <button type="button" class="button clear-all-fields-btn" id="clear-all-cms-btn">
+                                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Clear All Fields
+                            </button>
+                        </div>
+                        <div class="actions">
+                            <button type="button" class="button secondary clear-fields-btn"><i class="fa-solid fa-eraser" aria-hidden="true"></i>Clear Fields</button>
+                            <button class="button" type="submit" name="save_order" value="1" disabled><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save section order</button>
                         </div>
                     </form>
                 </section>
@@ -596,14 +607,14 @@ if ($db !== null) {
                                                            class="category-name-input"
                                                            name="skill_categories[<?= (int)$catIdx ?>][name]"
                                                            value="<?= h($category['name']) ?>"
-                                                           placeholder="e.g. Frontend, Backend, Tools" required>
+                                                           placeholder="e.g., Frontend, Backend, Database, Tools" required>
                                                 </div>
                                                 <div class="field">
                                                     <label>Category Short Description</label>
                                                     <input type="text"
                                                            name="skill_categories[<?= (int)$catIdx ?>][description]"
                                                            value="<?= h($category['description']) ?>"
-                                                           placeholder="e.g. Interfaces people see and use">
+                                                           placeholder="e.g., UI, styling & interactivity">
                                                     <span class="help">Shown under the category heading on the portfolio website.</span>
                                                 </div>
                                             </div>
@@ -642,7 +653,7 @@ if ($db !== null) {
                                                                                class="skill-title-input"
                                                                                name="skill_categories[<?= (int)$catIdx ?>][skills][<?= (int)$skillIdx ?>][title]"
                                                                                value="<?= h($skill['title'] ?? '') ?>"
-                                                                               placeholder="e.g. React, PHP, MySQL">
+                                                                               placeholder="e.g., HTML, CSS, JavaScript, PHP, Laravel, MySQL">
                                                                     </div>
                                                                     <div class="field">
                                                                         <label>Skill Short Description</label>
@@ -650,7 +661,7 @@ if ($db !== null) {
                                                                                class="skill-desc-input"
                                                                                name="skill_categories[<?= (int)$catIdx ?>][skills][<?= (int)$skillIdx ?>][description]"
                                                                                value="<?= h($skill['description'] ?? '') ?>"
-                                                                               placeholder="e.g. Building interactive interfaces">
+                                                                               placeholder="e.g., Semantic structure & interactive UI">
                                                                     </div>
                                                                     <div class="field full upload-field skill-upload-field">
                                                                         <label>Skill Logo / Icon</label>
@@ -711,7 +722,7 @@ if ($db !== null) {
                                                        class="skill-title-input"
                                                        name="skill_categories[__CAT_INDEX__][skills][__SKILL_INDEX__][title]"
                                                        value=""
-                                                       placeholder="e.g. React, PHP, MySQL">
+                                                       placeholder="e.g., HTML, CSS, JavaScript, PHP, Laravel, MySQL">
                                             </div>
                                             <div class="field">
                                                 <label>Skill Short Description</label>
@@ -719,7 +730,7 @@ if ($db !== null) {
                                                        class="skill-desc-input"
                                                        name="skill_categories[__CAT_INDEX__][skills][__SKILL_INDEX__][description]"
                                                        value=""
-                                                       placeholder="e.g. Building interactive interfaces">
+                                                       placeholder="e.g., Semantic structure & interactive UI">
                                             </div>
                                             <div class="field full upload-field skill-upload-field">
                                                 <label>Skill Logo / Icon</label>
@@ -759,14 +770,14 @@ if ($db !== null) {
                                                        class="category-name-input"
                                                        name="skill_categories[__CAT_INDEX__][name]"
                                                        value=""
-                                                       placeholder="e.g. Frontend, Backend, Tools" required>
+                                                       placeholder="e.g., Frontend, Backend, Database, Tools" required>
                                             </div>
                                             <div class="field">
                                                 <label>Category Short Description</label>
                                                 <input type="text"
                                                        name="skill_categories[__CAT_INDEX__][description]"
                                                        value=""
-                                                       placeholder="e.g. Interfaces people see and use">
+                                                       placeholder="e.g., UI, styling & interactivity">
                                                 <span class="help">Shown under the category heading on the portfolio website.</span>
                                             </div>
                                         </div>
@@ -920,8 +931,11 @@ if ($db !== null) {
                                 </article>
                             </template>
                         <?php endif; ?>
-                        <div class="actions"><button class="button" type="submit" name="save_section" value="1" disabled><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save
-                            <?= h($definition['label']) ?></button></div>
+                        <div class="actions">
+                            <button type="button" class="button secondary clear-fields-btn"><i class="fa-solid fa-eraser" aria-hidden="true"></i>Clear Fields</button>
+                            <button class="button" type="submit" name="save_section" value="1" disabled><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save
+                            <?= h($definition['label']) ?></button>
+                        </div>
                     </form>
                 </section>
             <?php endif; ?>
@@ -1083,6 +1097,13 @@ if ($db !== null) {
                         addTags(textInput.value);
                         textInput.value = '';
                     }
+                };
+
+                container.__clearTags = () => {
+                    tags.length = 0;
+                    tagList.innerHTML = '';
+                    textInput.value = '';
+                    syncHiddenInput();
                 };
             }
 
@@ -1732,6 +1753,133 @@ if ($db !== null) {
 
             // Initialize all existing server-rendered toasts on load
             document.querySelectorAll('#toast-container .toast').forEach(initToast);
+
+            // --- Clear Fields & Clear All Fields Handlers ---
+            const DEFAULT_SECTION_ORDER = ['home', 'about', 'experience', 'skills', 'projects', 'education', 'contact'];
+
+            function clearFormFields(form) {
+                if (!form) return;
+
+                // Clear text, email, url, search, tel inputs and textareas
+                form.querySelectorAll('input, textarea').forEach((field) => {
+                    if (field.name && ['csrf_token', 'section_key'].includes(field.name)) return;
+                    if (field.type === 'hidden') {
+                        if (field.name.includes('existing') || field.classList.contains('tag-hidden-value')) {
+                            field.value = '';
+                        }
+                        return;
+                    }
+                    if (['text', 'email', 'url', 'search', 'tel'].includes(field.type) || field.tagName === 'TEXTAREA') {
+                        field.value = '';
+                    } else if (field.type === 'checkbox') {
+                        field.checked = false;
+                    } else if (field.type === 'file') {
+                        field.value = '';
+                    }
+                });
+
+                // Clear tag chips
+                form.querySelectorAll('[data-tag-container]').forEach((container) => {
+                    if (typeof container.__clearTags === 'function') {
+                        container.__clearTags();
+                    }
+                });
+
+                // Remove image previews
+                form.querySelectorAll('.image-preview-wrapper').forEach((wrapper) => {
+                    const preview = wrapper.querySelector('.image-preview');
+                    if (preview && preview.dataset.objectUrl) {
+                        URL.revokeObjectURL(preview.dataset.objectUrl);
+                    }
+                    wrapper.remove();
+                });
+
+                // Reset layout order list if applicable
+                const orderList = form.querySelector('.order-list');
+                if (orderList) {
+                    const itemsByKey = new Map();
+                    orderList.querySelectorAll('.order-item').forEach((item) => {
+                        const keyInput = item.querySelector('input[name="order[]"]');
+                        if (keyInput) itemsByKey.set(keyInput.value, item);
+                    });
+                    DEFAULT_SECTION_ORDER.forEach((key) => {
+                        const item = itemsByKey.get(key);
+                        if (item) orderList.appendChild(item);
+                    });
+                    updateOrderListState(orderList);
+                }
+
+                // Update live title previews if present
+                form.querySelectorAll('.entry-title-preview').forEach((preview) => {
+                    preview.textContent = '';
+                });
+                form.querySelectorAll('.category-title-display').forEach((el) => {
+                    el.textContent = 'New Category';
+                });
+                form.querySelectorAll('.skill-desc-pill').forEach((pill) => {
+                    pill.textContent = '';
+                    pill.classList.add('is-hidden');
+                });
+
+                watchedForms.forEach(({ updateSaveState }) => updateSaveState());
+            }
+
+            // Per-section Clear Fields button
+            document.addEventListener('click', (event) => {
+                const clearBtn = event.target.closest('.clear-fields-btn');
+                if (!clearBtn) return;
+
+                const form = clearBtn.closest('form');
+                if (!form) return;
+
+                clearFormFields(form);
+                showToast('Fields cleared. Click Save to apply changes.', 'info');
+            });
+
+            // Global Clear All Fields button in Layout Settings
+            const clearAllCmsBtn = document.getElementById('clear-all-cms-btn');
+            if (clearAllCmsBtn) {
+                clearAllCmsBtn.addEventListener('click', () => {
+                    const confirmed = confirm(
+                        "Clear all input fields across every CMS section? Your database won't be overwritten until you save."
+                    );
+                    if (!confirmed) return;
+
+                    document.querySelectorAll('form').forEach(clearFormFields);
+                    try {
+                        sessionStorage.setItem(
+                            'cms_clear_all_sections',
+                            JSON.stringify(DEFAULT_SECTION_ORDER)
+                        );
+                    } catch {
+                        // Ignore storage quota errors
+                    }
+                    showToast('All CMS fields cleared.', 'success');
+                });
+            }
+
+            // Apply pending global clear when navigating to another CMS section
+            try {
+                const pendingRaw = sessionStorage.getItem('cms_clear_all_sections');
+                if (pendingRaw) {
+                    const pendingSections = JSON.parse(pendingRaw);
+                    const currentSectionInput = document.querySelector('input[name="section_key"]');
+                    const currentKey = currentSectionInput ? currentSectionInput.value : '';
+                    if (Array.isArray(pendingSections) && currentKey && pendingSections.includes(currentKey)) {
+                        const activeForm = currentSectionInput.closest('form');
+                        clearFormFields(activeForm);
+                        const remaining = pendingSections.filter((s) => s !== currentKey);
+                        if (remaining.length > 0) {
+                            sessionStorage.setItem('cms_clear_all_sections', JSON.stringify(remaining));
+                        } else {
+                            sessionStorage.removeItem('cms_clear_all_sections');
+                        }
+                        showToast('Fields cleared. Click Save to apply changes.', 'info');
+                    }
+                }
+            } catch {
+                // Ignore storage errors
+            }
         </script>
     <?php endif; ?>
 </body>

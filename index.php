@@ -116,7 +116,7 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="public/css/styles.css">
+    <link rel="stylesheet" href="public/css/styles.css?v=<?= filemtime(__DIR__ . '/public/css/styles.css') ?>">
 </head>
 
 <body>
@@ -212,7 +212,10 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
                             onerror="this.style.display='none'"> <?php endif; ?>
                 </div>
                 <div>
-                    <h2 class="section-title">About Me</h2>
+                    <div class="section-accent-header section-accent-header--compact">
+                        <span class="section-accent-bar" aria-hidden="true"></span>
+                        <h2 class="section-heading">About <span class="heading-gradient">Me</span></h2>
+                    </div>
                     <?php foreach (preg_split('/\R\s*\R/', trim((string) $portfolioAbout['biography'])) as $portfolioParagraph): ?>
                         <?php if ($portfolioParagraph !== ''): ?>
                             <p><?= nl2br(portfolioEscape($portfolioParagraph)) ?></p><?php endif; ?>
@@ -222,38 +225,81 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
         </section>
 
         <!-- ============ EXPERIENCE ============ -->
-        <!-- To add another job, copy one <article class="exp-item"> block -->
-        <section id="experience" class="section reveal">
+        <section id="experience" class="section chapter-band-elevated">
             <div class="container">
-                <h2 class="section-title">Experience</h2>
-                <?php foreach ($portfolioExperience as $portfolioJob):
-                    if (!is_array($portfolioJob)) {
-                        continue;
-                    } ?>
-                    <article class="exp-item">
-                        <div class="exp-side">
-                            <span class="exp-year"><?= portfolioEscape($portfolioJob['year'] ?? '') ?></span>
-                            <h3><?= portfolioEscape($portfolioJob['title'] ?? '') ?></h3>
-                            <p class="muted"><?= portfolioEscape($portfolioJob['organization'] ?? '') ?></p>
-                        </div>
-                        <ul class="exp-tasks">
-                            <?php foreach (preg_split('/\R/', (string) ($portfolioJob['tasks'] ?? '')) as $portfolioTask):
-                                if (trim($portfolioTask) === '') {
-                                    continue;
-                                } ?>
-                                <li><?= portfolioEscape($portfolioTask) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </article>
-                <?php endforeach; ?>
+                <div class="section-accent-header">
+                    <span class="section-accent-bar" aria-hidden="true"></span>
+                    <h2 class="section-heading">Experience &amp; <span class="heading-gradient">Journey</span></h2>
+                    <p class="section-accent-subtitle">Hands-on internship &amp; full-stack academic practice</p>
+                </div>
+
+                <div class="experience-ledger-list">
+                    <?php
+                    $knownTechKeywords = ['Laravel', 'PHP', 'MySQL', 'SQL', 'JavaScript', 'TypeScript', 'React', 'Tailwind CSS', 'HTML', 'CSS', 'REST API', 'CRUD', 'Auth', 'Git', 'GitHub', 'Bootstrap'];
+                    foreach ($portfolioExperience as $expIndex => $portfolioJob):
+                        if (!is_array($portfolioJob)) {
+                            continue;
+                        }
+                        $jobTitle = (string) ($portfolioJob['title'] ?? '');
+                        $jobBadge = !empty($portfolioJob['type'])
+                            ? (string) $portfolioJob['type']
+                            : (stripos($jobTitle, 'intern') !== false ? 'Internship' : 'Academic');
+                        $isInternship = stripos($jobBadge, 'intern') !== false;
+                        $rawTasks = (string) ($portfolioJob['tasks'] ?? '');
+                        $taskLines = array_values(array_filter(array_map('trim', preg_split('/\R/', $rawTasks))));
+
+                        $rawTech = (string) ($portfolioJob['technologies'] ?? ($portfolioJob['tech'] ?? ($portfolioJob['skills'] ?? '')));
+                        $jobTechPills = array_values(array_filter(array_map('trim', explode(',', $rawTech))));
+                        if (empty($jobTechPills)) {
+                            $haystack = $jobTitle . ' ' . $rawTasks;
+                            foreach ($knownTechKeywords as $kw) {
+                                if (stripos($haystack, $kw) !== false) {
+                                    $jobTechPills[] = $kw;
+                                }
+                            }
+                            if (empty($jobTechPills)) {
+                                $jobTechPills = $isInternship
+                                    ? ['PHP', 'Laravel', 'MySQL', 'CRUD', 'Auth']
+                                    : ['HTML', 'CSS', 'JavaScript', 'PHP', 'MySQL'];
+                            }
+                        }
+                        ?>
+                        <article class="experience-ledger-row">
+                            <div class="exp-ledger-side">
+                                <div class="exp-ledger-top">
+                                    <span class="exp-year year-hollow-pink"><?= portfolioEscape($portfolioJob['year'] ?? '') ?></span>
+                                    <span class="exp-role-pill <?= $isInternship ? 'exp-role-pill--pink' : 'exp-role-pill--indigo' ?>"><?= portfolioEscape($jobBadge) ?></span>
+                                </div>
+                                <h3><?= portfolioEscape($jobTitle) ?></h3>
+                                <p class="exp-ledger-org"><?= portfolioEscape($portfolioJob['organization'] ?? '') ?></p>
+                            </div>
+                            <div class="exp-ledger-body">
+                                <ul class="exp-ledger-tasks">
+                                    <?php foreach ($taskLines as $portfolioTask): ?>
+                                        <li class="exp-ledger-task">
+                                            <span class="exp-ledger-check" aria-hidden="true">&#10003;</span>
+                                            <span><?= portfolioEscape($portfolioTask) ?></span>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                                <?php if (!empty($jobTechPills)): ?>
+                                    <ul class="exp-ledger-tech">
+                                        <?php foreach ($jobTechPills as $techPill): ?>
+                                            <li><?= portfolioEscape($techPill) ?></li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                <?php endif; ?>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
             </div>
         </section>
 
         <!-- ============ SKILLS ============ -->
-        <!-- Logos live in public/storage/images/tech/. To add a skill, copy one <li class="tech"> line -->
-        <section id="skills" class="section reveal">
+        <section id="skills" class="section chapter-band-deep">
             <div class="container">
-                <h2 class="section-title">Skills</h2>
+
                 <?php
                 $portfolioSkillGroups = [];
                 foreach ($portfolioSkills as $portfolioSkillItem) {
@@ -265,9 +311,11 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
                         $catDesc = trim((string) ($portfolioSkillItem['description'] ?? ''));
                         $skills = [];
                         foreach ($portfolioSkillItem['skills'] as $s) {
-                            if (!is_array($s)) continue;
+                            if (!is_array($s))
+                                continue;
                             $sTitle = trim((string) ($s['title'] ?? ''));
-                            if ($sTitle === '') continue;
+                            if ($sTitle === '')
+                                continue;
                             $skills[] = [
                                 'title' => $sTitle,
                                 'description' => trim((string) ($s['description'] ?? '')),
@@ -307,72 +355,72 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
                     }
                 }
 
-                $portfolioSkillLogos = [
-                    'HTML' => 'html5.svg',
-                    'CSS' => 'css3.svg',
-                    'JavaScript' => 'javascript.svg',
-                    'TypeScript' => 'typescript.svg',
-                    'React' => 'react.svg',
-                    'Tailwind CSS' => 'tailwindcss.svg',
-                    'PHP' => 'php.svg',
-                    'Laravel' => 'laravel.svg',
-                    'MySQL' => 'mysql.svg',
-                    'Git' => 'git.svg',
-                    'GitHub' => 'github.svg',
-                    'VS Code' => 'vscode.svg',
-                    'Postman' => 'postman.svg',
-                ];
                 $portfolioCategoryInfo = [
-                    'Frontend' => ['icon' => '</>', 'description' => 'Interfaces people see and use'],
-                    'Backend' => ['icon' => '{ }', 'description' => 'Logic, APIs and authentication'],
-                    'Database' => ['icon' => 'DB', 'description' => 'Storing and querying data'],
-                    'Tools' => ['icon' => '⚙', 'description' => 'How I build, test and ship'],
+                    'Frontend' => ['icon' => '</>', 'description' => 'UI, styling & interactivity'],
+                    'Backend' => ['icon' => '{ }', 'description' => 'Logic, APIs & authentication'],
+                    'Database' => ['icon' => 'DB', 'description' => 'Storing & querying data'],
+                    'Tools' => ['icon' => '⚙', 'description' => 'How I build, test & ship'],
                 ];
                 ?>
-                <div class="skills-grid">
+
+                <div class="skills-header-row">
+                    <div class="section-accent-header">
+                        <span class="section-accent-bar" aria-hidden="true"></span>
+                        <h2 class="section-heading">Skills &amp; <span class="heading-gradient">Technologies</span></h2>
+                        <p class="section-accent-subtitle">Core languages, frameworks, and tools I use to build and ship</p>
+                    </div>
+                    <div class="skill-filter-bar" role="tablist" aria-label="Filter skills by category">
+                        <button type="button" class="skill-filter-btn active" data-filter="all" role="tab"
+                            aria-selected="true">All Stacks</button>
+                        <?php foreach ($portfolioSkillGroups as $portfolioGroup):
+                            $catKey = strtolower($portfolioGroup['name']);
+                            ?>
+                            <button type="button" class="skill-filter-btn" data-filter="<?= portfolioEscape($catKey) ?>"
+                                role="tab" aria-selected="false"><?= portfolioEscape($portfolioGroup['name']) ?></button>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+
+                <div class="skills-editorial-list" id="skillsList">
                     <?php foreach ($portfolioSkillGroups as $index => $portfolioGroup):
                         $categoryName = $portfolioGroup['name'];
+                        $catKey = strtolower($categoryName);
                         $defaultDesc = $portfolioCategoryInfo[$categoryName]['description'] ?? 'Skills and tools';
                         $categoryDescription = $portfolioGroup['description'] !== '' ? $portfolioGroup['description'] : $defaultDesc;
                         $categoryIcon = $portfolioCategoryInfo[$categoryName]['icon'] ?? strtoupper(substr($categoryName, 0, 2));
+                        $toolCount = count($portfolioGroup['skills']);
+                        $isAltAccent = ($index % 2 === 1);
                         ?>
-                        <div class="card skill<?= $index === 0 ? ' featured' : '' ?>">
-                            <div class="skill-head">
-                                <span class="icon"><?= portfolioEscape($categoryIcon) ?></span>
-                                <div>
-                                    <h3><?= portfolioEscape($categoryName) ?></h3>
+                        <div class="skill-editorial-row<?= $index === 0 ? ' is-first-visible' : '' ?>"
+                            data-skill-category="<?= portfolioEscape($catKey) ?>">
+                            <div class="skill-row-meta">
+                                <span class="skill-row-icon <?= $isAltAccent ? 'skill-row-icon--indigo' : 'skill-row-icon--pink' ?>"
+                                    aria-hidden="true"><?= portfolioEscape($categoryIcon) ?></span>
+                                <div class="skill-row-headings">
+                                    <div class="skill-row-title-line">
+                                        <h3><?= portfolioEscape($categoryName) ?></h3>
+                                        <span class="skill-row-count"><?= $toolCount ?>
+                                            <?= $toolCount === 1 ? 'tool' : 'tools' ?></span>
+                                    </div>
                                     <?php if ($categoryDescription !== ''): ?>
-                                        <p><?= portfolioEscape($categoryDescription) ?></p>
+                                        <p class="skill-row-desc"><?= portfolioEscape($categoryDescription) ?></p>
                                     <?php endif; ?>
                                 </div>
                             </div>
-                            <ul class="tech-grid">
-                                <?php foreach ($portfolioGroup['skills'] as $portfolioSkill):
-                                    $portfolioSkillTitle = (string) ($portfolioSkill['title'] ?? '');
-                                    $portfolioSkillDesc = (string) ($portfolioSkill['description'] ?? '');
-                                    $portfolioSkillImage = portfolioImage($portfolioSkill['image'] ?? '');
-                                    $portfolioLogo = $portfolioSkillLogos[$portfolioSkillTitle] ?? '';
-                                    $portfolioBadge = strtoupper(substr($portfolioSkillTitle, 0, 3));
-                                    $stockLogoPath = ($portfolioLogo !== '' && file_exists(__DIR__ . '/public/storage/images/tech/' . $portfolioLogo))
-                                        ? 'public/storage/images/tech/' . $portfolioLogo
-                                        : '';
-                                    $resolvedImage = $portfolioSkillImage !== '' ? $portfolioSkillImage : $stockLogoPath;
-                                    ?>
-                                    <li class="tech"<?= $portfolioSkillDesc !== '' ? ' title="' . portfolioEscape($portfolioSkillDesc) . '"' : '' ?>>
-                                        <?php if ($resolvedImage !== ''): ?>
-                                            <span class="tech-logo">
-                                                <img src="<?= portfolioEscape($resolvedImage) ?>" alt="<?= portfolioEscape($portfolioSkillTitle) ?>" loading="lazy">
-                                            </span>
-                                        <?php else: ?>
-                                            <span class="tech-logo text"><?= portfolioEscape($portfolioBadge) ?></span>
-                                        <?php endif; ?>
-                                        <span class="tech-name"><?= portfolioEscape($portfolioSkillTitle) ?></span>
-                                        <?php if ($portfolioSkillDesc !== ''): ?>
-                                            <span class="tech-desc"><?= portfolioEscape($portfolioSkillDesc) ?></span>
-                                        <?php endif; ?>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
+                            <div class="skill-row-pills">
+                                <ul class="skill-pills-wrap">
+                                    <?php foreach ($portfolioGroup['skills'] as $portfolioSkill):
+                                        $portfolioSkillTitle = (string) ($portfolioSkill['title'] ?? '');
+                                        $portfolioSkillDesc = (string) ($portfolioSkill['description'] ?? '');
+                                        ?>
+                                        <li class="skill-pill"<?= $portfolioSkillDesc !== '' ? ' title="' . portfolioEscape($portfolioSkillDesc) . '"' : '' ?>>
+                                            <span class="skill-pill-dot <?= $isAltAccent ? 'skill-pill-dot--indigo' : 'skill-pill-dot--pink' ?>"
+                                                aria-hidden="true"></span>
+                                            <span><?= portfolioEscape($portfolioSkillTitle) ?></span>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </div>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -380,103 +428,326 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
         </section>
 
         <!-- ============ PROJECTS ============ -->
-        <!-- To add a project, copy one <article class="project"> block -->
-        <section id="projects" class="section reveal">
+        <section id="projects" class="section chapter-band-elevated">
             <div class="container">
-                <h2 class="section-title">My Projects</h2>
-                <div class="projects-grid">
-                    <?php foreach ($portfolioProjects as $portfolioProjectIndex => $portfolioProject):
-                        if (!is_array($portfolioProject)) {
-                            continue;
-                        }
-                        $portfolioProjectImage = portfolioImage($portfolioProject['image'] ?? '');
-                        $portfolioGithubUrl = portfolioSafeUrl($portfolioProject['github_url'] ?? '');
-                        $portfolioDemoUrl = portfolioSafeUrl($portfolioProject['demo_url'] ?? '');
-                        $portfolioTags = array_filter(array_map('trim', explode(',', (string) ($portfolioProject['technologies'] ?? ''))));
-                        ?>
-                        <article class="project card">
-                            <div class="project-img">
-                                <?php if ($portfolioProjectImage !== ''): ?><img
-                                        src="<?= portfolioEscape($portfolioProjectImage) ?>"
-                                        alt="<?= portfolioEscape($portfolioProject['title'] ?? 'Project') ?> screenshot"
-                                        onerror="this.style.display='none'"> <?php endif; ?>
-                                <div class="project-overlay"><?= portfolioEscape($portfolioProject['highlight'] ?? '') ?>
+                <div class="section-accent-header">
+                    <span class="section-accent-bar" aria-hidden="true"></span>
+                    <h2 class="section-heading">My <span class="heading-gradient">Projects</span></h2>
+                    <p class="section-accent-subtitle">Full-stack systems &amp; database-driven applications</p>
+                </div>
+
+                <?php
+                $featuredProj = $portfolioProjects[0] ?? [];
+                $featuredTitle = trim((string) ($featuredProj['title'] ?? '')) ?: 'LMS Management System';
+                $featuredDesc = trim((string) ($featuredProj['description'] ?? '')) ?: 'A full-stack learning management platform with role-based access, course modules, assessments, and progress tracking.';
+                $featuredHighlight = trim((string) ($featuredProj['highlight'] ?? '')) ?: 'Featured Full-Stack System';
+                $featuredTags = array_filter(array_map('trim', explode(',', (string) ($featuredProj['technologies'] ?? 'Laravel, PHP, MySQL, JavaScript, Tailwind CSS'))));
+                $featuredDemoUrl = portfolioSafeUrl($featuredProj['demo_url'] ?? '');
+                $featuredGithubUrl = portfolioSafeUrl($featuredProj['github_url'] ?? '');
+                $secondaryProjects = array_slice($portfolioProjects, 1);
+                ?>
+
+                <article class="featured-project-card">
+                    <div class="featured-project-grid">
+                        <div class="featured-mockup-pane">
+                            <div class="browser-mockup">
+                                <div class="browser-topbar">
+                                    <div class="browser-dots" aria-hidden="true">
+                                        <span class="dot-red"></span>
+                                        <span class="dot-amber"></span>
+                                        <span class="dot-green"></span>
+                                    </div>
+                                    <span class="browser-url">lms-portal.local/dashboard</span>
+                                    <span class="browser-badge">Laravel + MySQL</span>
+                                </div>
+                                <div class="browser-body">
+                                    <div class="mockup-metrics">
+                                        <div class="mockup-metric">
+                                            <strong>1,240</strong>
+                                            <span>Active Users</span>
+                                        </div>
+                                        <div class="mockup-metric">
+                                            <strong>86</strong>
+                                            <span>Assessments</span>
+                                        </div>
+                                        <div class="mockup-metric">
+                                            <strong>312</strong>
+                                            <span>Materials</span>
+                                        </div>
+                                    </div>
+                                    <div class="mockup-bars">
+                                        <div class="mockup-bar-row">
+                                            <div class="mockup-bar-label">
+                                                <span>Web Engineering &amp; APIs</span>
+                                                <span>88%</span>
+                                            </div>
+                                            <div class="mockup-bar-track">
+                                                <div class="mockup-bar-fill" style="width: 88%"></div>
+                                            </div>
+                                        </div>
+                                        <div class="mockup-bar-row">
+                                            <div class="mockup-bar-label">
+                                                <span>Relational Database Systems</span>
+                                                <span>74%</span>
+                                            </div>
+                                            <div class="mockup-bar-track">
+                                                <div class="mockup-bar-fill" style="width: 74%"></div>
+                                            </div>
+                                        </div>
+                                        <div class="mockup-bar-row">
+                                            <div class="mockup-bar-label">
+                                                <span>Authentication &amp; Role Guards</span>
+                                                <span>95%</span>
+                                            </div>
+                                            <div class="mockup-bar-track">
+                                                <div class="mockup-bar-fill" style="width: 95%"></div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="project-body">
+                        </div>
+
+                        <div class="featured-info-pane">
+                            <span class="featured-badge"><?= portfolioEscape($featuredHighlight) ?></span>
+                            <h3><?= portfolioEscape($featuredTitle) ?></h3>
+                            <p><?= nl2br(portfolioEscape($featuredDesc)) ?></p>
+                            <?php if ($featuredTags !== []): ?>
+                                <ul class="mono-tags">
+                                    <?php foreach ($featuredTags as $tag): ?>
+                                        <li><?= portfolioEscape($tag) ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                            <div class="btn-row">
+                                <?php if ($featuredDemoUrl !== ''): ?>
+                                    <a href="<?= portfolioEscape($featuredDemoUrl) ?>" class="btn btn-primary btn-sm"
+                                        target="_blank" rel="noopener noreferrer">View Live Demo</a>
+                                <?php else: ?>
+                                    <a href="#projects" class="btn btn-primary btn-sm">View Live Demo</a>
+                                <?php endif; ?>
+                                <?php if ($featuredGithubUrl !== ''): ?>
+                                    <a href="<?= portfolioEscape($featuredGithubUrl) ?>"
+                                        class="btn btn-outline btn-sm pink-outline-btn" target="_blank"
+                                        rel="noopener noreferrer">Source Code</a>
+                                <?php else: ?>
+                                    <a href="<?= portfolioEscape($portfolioGithub ?: '#projects') ?>"
+                                        class="btn btn-outline btn-sm pink-outline-btn" <?= $portfolioGithub !== '' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>>Source Code</a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <?php if (!empty($secondaryProjects)): ?>
+                    <div class="secondary-projects-grid">
+                        <?php foreach ($secondaryProjects as $secIdx => $portfolioProject):
+                            if (!is_array($portfolioProject)) {
+                                continue;
+                            }
+                            $numPrefix = str_pad((string) ($secIdx + 2), 2, '0', STR_PAD_LEFT);
+                            $defaultSubLabel = $secIdx === 0 ? 'Web System' : 'Productivity App';
+                            $highlightLabel = trim((string) ($portfolioProject['highlight'] ?? '')) ?: $defaultSubLabel;
+                            $portfolioGithubUrl = portfolioSafeUrl($portfolioProject['github_url'] ?? '');
+                            $portfolioDemoUrl = portfolioSafeUrl($portfolioProject['demo_url'] ?? '');
+                            $portfolioTags = array_filter(array_map('trim', explode(',', (string) ($portfolioProject['technologies'] ?? ''))));
+                            ?>
+                            <article class="portfolio-card secondary-project-card">
+                                <span class="project-num-tag"><?= $numPrefix ?> //
+                                    <?= portfolioEscape($highlightLabel) ?></span>
                                 <h3><?= portfolioEscape($portfolioProject['title'] ?? '') ?></h3>
                                 <p><?= nl2br(portfolioEscape($portfolioProject['description'] ?? '')) ?></p>
                                 <?php if ($portfolioTags !== []): ?>
-                                    <ul class="tags"><?php foreach ($portfolioTags as $portfolioTag): ?>
-                                            <li><?= portfolioEscape($portfolioTag) ?></li><?php endforeach; ?>
-                                    </ul><?php endif; ?>
-                                <?php if ($portfolioGithubUrl !== '' || $portfolioDemoUrl !== ''): ?>
-                                    <div class="btn-row">
-                                        <?php if ($portfolioGithubUrl !== ''): ?><a
-                                                href="<?= portfolioEscape($portfolioGithubUrl) ?>" class="btn btn-outline btn-sm"
-                                                target="_blank" rel="noopener noreferrer">GitHub</a><?php endif; ?>
-                                        <?php if ($portfolioDemoUrl !== ''): ?><a
-                                                href="<?= portfolioEscape($portfolioDemoUrl) ?>" class="btn btn-primary btn-sm"
-                                                target="_blank" rel="noopener noreferrer">Live Demo</a><?php endif; ?>
-                                    </div>
+                                    <ul class="mono-tags">
+                                        <?php foreach ($portfolioTags as $portfolioTag): ?>
+                                            <li><?= portfolioEscape($portfolioTag) ?></li>
+                                        <?php endforeach; ?>
+                                    </ul>
                                 <?php endif; ?>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
+                                <div class="secondary-project-links">
+                                    <?php if ($portfolioDemoUrl !== ''): ?>
+                                        <a href="<?= portfolioEscape($portfolioDemoUrl) ?>" class="proj-link-primary"
+                                            target="_blank" rel="noopener noreferrer">Inspect Architecture &rarr;</a>
+                                    <?php else: ?>
+                                        <a href="#contact" class="proj-link-primary">Inspect Architecture &rarr;</a>
+                                    <?php endif; ?>
+                                    <?php if ($portfolioGithubUrl !== ''): ?>
+                                        <a href="<?= portfolioEscape($portfolioGithubUrl) ?>" class="proj-link-muted"
+                                            target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
+                                    <?php endif; ?>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </div>
         </section>
 
         <!-- ============ EDUCATION ============ -->
-        <!-- To add another entry, copy one <article class="edu-item"> block (entries sit side by side) -->
-        <section id="education" class="section reveal">
+        <section id="education" class="section chapter-band-deep">
             <div class="container">
-                <h2 class="section-title">Education</h2>
-                <div class="edu-track">
-                    <?php foreach ($portfolioEducation as $portfolioStudy):
-                        if (!is_array($portfolioStudy)) {
-                            continue;
-                        }
-                        $portfolioFocus = array_filter(array_map('trim', explode(',', (string) ($portfolioStudy['focus'] ?? ''))));
-                        ?>
-                        <article class="edu-item">
-                            <div class="edu-marker"><span class="edu-dot"></span><span
-                                    class="date"><?= portfolioEscape($portfolioStudy['years'] ?? '') ?></span></div>
-                            <div class="card edu-card">
-                                <div class="edu-main">
-                                    <h3><?= portfolioEscape($portfolioStudy['degree'] ?? '') ?></h3>
-                                    <p class="muted"><?= portfolioEscape($portfolioStudy['institution'] ?? '') ?></p>
+                <div class="edu-header-row">
+                    <div class="section-accent-header">
+                        <span class="section-accent-bar" aria-hidden="true"></span>
+                        <h2 class="section-heading">Academic <span class="heading-gradient">Education</span></h2>
+                        <p class="section-accent-subtitle">Formal computer science training &amp; foundational coursework</p>
+                    </div>
+                    <div class="edu-stepper-controls" aria-label="Education timeline navigation">
+                        <button type="button" class="edu-stepper-btn" id="eduPrevBtn" aria-label="Scroll education left">&#8592;</button>
+                        <button type="button" class="edu-stepper-btn" id="eduNextBtn" aria-label="Scroll education right">&#8594;</button>
+                    </div>
+                </div>
+
+                <?php $eduCount = is_array($portfolioEducation) ? count($portfolioEducation) : 0; ?>
+                <div class="edu-track-wrapper">
+                    <span class="edu-track-line" aria-hidden="true"></span>
+                    <div class="edu-track <?= $eduCount > 4 ? 'edu-track--scroll' : 'edu-track--grid' ?>" id="education-track">
+                        <?php foreach ($portfolioEducation as $eduIdx => $portfolioStudy):
+                            if (!is_array($portfolioStudy)) {
+                                continue;
+                            }
+                            $degreeText = (string) ($portfolioStudy['degree'] ?? '');
+                            if (stripos($degreeText, 'bachelor') !== false || stripos($degreeText, 'bs') !== false || $eduIdx === 0) {
+                                $trackBadge = 'Undergraduate Degree';
+                            } elseif (stripos($degreeText, 'junior') !== false) {
+                                $trackBadge = 'Junior High School';
+                            } elseif (stripos($degreeText, 'senior') !== false || stripos($degreeText, 'high school') !== false) {
+                                $trackBadge = 'Senior High School';
+                            } else {
+                                $trackBadge = 'Academic Milestone';
+                            }
+                            $portfolioFocus = array_filter(array_map('trim', explode(',', (string) ($portfolioStudy['focus'] ?? ''))));
+                            ?>
+                            <article class="education-milestone">
+                                <div class="edu-milestone-head">
+                                    <span class="edu-milestone-node <?= $eduIdx === 0 ? 'edu-milestone-node--active' : '' ?>" aria-hidden="true"></span>
+                                    <span class="edu-milestone-date <?= $eduIdx === 0 ? 'edu-milestone-date--pink' : 'edu-milestone-date--indigo' ?>"><?= portfolioEscape($portfolioStudy['years'] ?? '') ?></span>
                                 </div>
-                                <div class="edu-detail">
-                                    <p><?= nl2br(portfolioEscape($portfolioStudy['description'] ?? '')) ?></p>
+                                <div class="edu-milestone-card">
+                                    <div>
+                                        <span class="edu-track-pill"><?= portfolioEscape($trackBadge) ?></span>
+                                        <h3><?= portfolioEscape($degreeText) ?></h3>
+                                        <p class="edu-institution"><?= portfolioEscape($portfolioStudy['institution'] ?? '') ?></p>
+                                        <?php if (!empty($portfolioStudy['description'])): ?>
+                                            <p class="edu-desc"><?= nl2br(portfolioEscape($portfolioStudy['description'])) ?></p>
+                                        <?php endif; ?>
+                                    </div>
                                     <?php if ($portfolioFocus !== []): ?>
-                                        <ul class="tags"><?php foreach ($portfolioFocus as $portfolioTopic): ?>
-                                                <li><?= portfolioEscape($portfolioTopic) ?></li><?php endforeach; ?>
-                                        </ul><?php endif; ?>
+                                        <div class="edu-coursework">
+                                            <ul class="mono-tags">
+                                                <?php foreach ($portfolioFocus as $portfolioTopic): ?>
+                                                    <li><?= portfolioEscape($portfolioTopic) ?></li>
+                                                <?php endforeach; ?>
+                                            </ul>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
             </div>
         </section>
 
         <!-- ============ CONTACT ============ -->
-        <section id="contact" class="section reveal">
+        <section id="contact" class="section chapter-band-elevated">
             <div class="container">
-                <div class="cta card">
-                    <h2 class="section-title">Let's Build Something.</h2>
-                    <p class="lead"><?= nl2br(portfolioEscape($portfolioContact['message'])) ?></p>
-                    <?php if ($portfolioContactDetails !== []): ?>
-                        <p class="muted"><?= portfolioEscape(implode(' · ', $portfolioContactDetails)) ?></p><?php endif; ?>
-                    <div class="btn-row center">
-                        <?php if ($portfolioEmail !== ''): ?><a href="mailto:<?= portfolioEscape($portfolioEmail) ?>"
-                                class="btn btn-primary">Email Me</a><?php endif; ?>
-                        <?php if ($portfolioGithub !== ''): ?><a href="<?= portfolioEscape($portfolioGithub) ?>"
-                                class="btn btn-outline" target="_blank" rel="noopener noreferrer">GitHub</a><?php endif; ?>
-                        <?php if ($portfolioLinkedin !== ''): ?><a href="<?= portfolioEscape($portfolioLinkedin) ?>"
-                                class="btn btn-outline" target="_blank"
-                                rel="noopener noreferrer">LinkedIn</a><?php endif; ?>
+                <div class="contact-cta-card">
+                    <span class="corner-bracket corner-bracket--tl" aria-hidden="true"></span>
+                    <span class="corner-bracket corner-bracket--tr" aria-hidden="true"></span>
+                    <span class="corner-bracket corner-bracket--bl" aria-hidden="true"></span>
+                    <span class="corner-bracket corner-bracket--br" aria-hidden="true"></span>
+
+                    <div class="contact-header-block">
+                        <h2 class="section-heading contact-cta-title">Let's Build  <span class="heading-gradient">Something.</span></h2>
+                        <p class="contact-subtitle"><?= !empty($portfolioContact['message']) ? nl2br(portfolioEscape($portfolioContact['message'])) : 'Have a project, internship, or collaboration in mind? Send a direct message or connect via my socials.' ?></p>
+                    </div>
+
+                    <div class="contact-asymmetric-grid">
+                        <div class="contact-form-col">
+                            <form class="contact-form" id="contactForm" action="https://api.web3forms.com/submit" method="POST">
+                                <input type="hidden" name="access_key" value="YOUR_WEB3FORMS_ACCESS_KEY">
+                                <input type="checkbox" name="botcheck" class="hidden" style="display: none;">
+
+                                <div class="contact-form-row">
+                                    <input type="text" name="name" class="contact-input" placeholder="Your Name" required aria-label="Your Name">
+                                    <input type="email" name="email" class="contact-input" placeholder="Your Email" required aria-label="Your Email">
+                                </div>
+                                <textarea name="message" rows="4" class="contact-input contact-textarea" placeholder="Your Message" required aria-label="Your Message"></textarea>
+
+                                <div class="contact-submit-row">
+                                    <button type="submit" class="btn btn-primary brand-gradient-bg contact-submit-btn" id="contactSubmitBtn">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                        </svg>
+                                        <span>Send Message</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="contact-socials-col">
+                            <span class="contact-socials-label">Connect &amp; Socials</span>
+                            <div class="contact-socials-stack">
+                                <?php $displayEmail = $portfolioEmail !== '' ? $portfolioEmail : 'graziellamssaavedra06@gmail.com'; ?>
+                                <button type="button" class="social-link-card" id="copy-email-btn"
+                                    data-email="<?= portfolioEscape($displayEmail) ?>"
+                                    aria-label="Copy email address">
+                                    <div class="social-card-left">
+                                        <span class="social-icon-badge" aria-hidden="true">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                                                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                                            </svg>
+                                        </span>
+                                        <div class="social-card-text">
+                                            <span class="social-card-title">Email</span>
+                                            <span class="social-card-handle"><?= portfolioEscape($displayEmail) ?></span>
+                                        </div>
+                                    </div>
+                                    <span class="social-copy-badge">Copy</span>
+                                </button>
+
+                                <?php
+                                $githubHref = $portfolioGithub !== '' ? $portfolioGithub : 'https://github.com/GraziellaMS21';
+                                $githubHandle = $portfolioGithub !== ''
+                                    ? parse_url($portfolioGithub, PHP_URL_HOST) . parse_url($portfolioGithub, PHP_URL_PATH)
+                                    : 'github.com/GraziellaMS21';
+                                ?>
+                                <a href="<?= portfolioEscape($githubHref) ?>" class="social-link-card" target="_blank" rel="noopener noreferrer">
+                                    <div class="social-card-left">
+                                        <span class="social-icon-badge" aria-hidden="true">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+                                            </svg>
+                                        </span>
+                                        <div class="social-card-text">
+                                            <span class="social-card-title">GitHub</span>
+                                            <span class="social-card-handle"><?= portfolioEscape($githubHandle) ?></span>
+                                        </div>
+                                    </div>
+                                    <span class="social-ext-arrow" aria-hidden="true">&#8599;</span>
+                                </a>
+
+                                <?php if ($portfolioLinkedin !== ''): ?>
+                                    <a href="<?= portfolioEscape($portfolioLinkedin) ?>" class="social-link-card" target="_blank" rel="noopener noreferrer">
+                                        <div class="social-card-left">
+                                            <span class="social-icon-badge" aria-hidden="true">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/>
+                                                </svg>
+                                            </span>
+                                            <div class="social-card-text">
+                                                <span class="social-card-title">LinkedIn</span>
+                                                <span class="social-card-handle"><?= portfolioEscape($portfolioHome['topline'] ?: 'Graziella Marife Saavedra') ?></span>
+                                            </div>
+                                        </div>
+                                        <span class="social-ext-arrow" aria-hidden="true">&#8599;</span>
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -500,6 +771,11 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
         </div>
     </footer>
 
+    <div class="copy-toast" id="toast-banner" role="status" aria-live="polite" hidden>
+        <span class="copy-toast-dot" aria-hidden="true"></span>
+        <span id="toast-message">Email copied to clipboard!</span>
+    </div>
+
     <script>
         (() => {
             const sectionOrder = <?= json_encode($portfolioSectionOrder, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
@@ -513,7 +789,7 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
             });
         })();
     </script>
-    <script src="public/js/script.js"></script>
+    <script src="public/js/script.js?v=<?= filemtime(__DIR__ . '/public/js/script.js') ?>"></script>
 </body>
 
 </html>
