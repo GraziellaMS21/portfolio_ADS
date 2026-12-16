@@ -691,6 +691,7 @@ if ($db !== null) {
                         </div>
                         <div class="actions">
                             <button type="button" class="button secondary clear-fields-btn"><i class="fa-solid fa-eraser" aria-hidden="true"></i>Clear Fields</button>
+                            <button type="button" class="button secondary cancel-changes-btn" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Cancel Changes</button>
                             <button class="button" type="submit" name="save_order" value="1" disabled><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save section order</button>
                         </div>
                     </form>
@@ -1120,6 +1121,7 @@ if ($db !== null) {
                         <?php endif; ?>
                         <div class="actions">
                             <button type="button" class="button secondary clear-fields-btn"><i class="fa-solid fa-eraser" aria-hidden="true"></i>Clear Fields</button>
+                            <button type="button" class="button secondary cancel-changes-btn" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Cancel Changes</button>
                             <button class="button" type="submit" name="save_section" value="1" disabled><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save
                             <?= h($definition['label']) ?></button>
                         </div>
@@ -1865,9 +1867,10 @@ if ($db !== null) {
                 });
             });
 
-            // Form state watcher for Save button enablement
+            // Form state watcher for Save & Cancel Changes button enablement
             const watchedForms = Array.from(document.querySelectorAll('form')).map((form) => {
                 const saveButton = form.querySelector('button[name="save_section"], button[name="save_order"]');
+                const cancelButton = form.querySelector('.cancel-changes-btn');
                 if (!saveButton) return null;
 
                 const signature = () => Array.from(form.elements)
@@ -1879,7 +1882,17 @@ if ($db !== null) {
                         return `${field.name}:${field.type}:${value}`;
                     }).join('|');
                 const initialSignature = signature();
-                const updateSaveState = () => { saveButton.disabled = signature() === initialSignature; };
+                const updateSaveState = () => {
+                    const unchanged = signature() === initialSignature;
+                    saveButton.disabled = unchanged;
+                    if (cancelButton) cancelButton.disabled = unchanged;
+                };
+
+                if (cancelButton) {
+                    cancelButton.addEventListener('click', () => {
+                        window.location.href = window.location.pathname + window.location.search;
+                    });
+                }
 
                 form.addEventListener('input', updateSaveState);
                 form.addEventListener('change', updateSaveState);
