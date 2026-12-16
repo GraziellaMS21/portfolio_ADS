@@ -216,8 +216,16 @@ button:focus-visible {
   height: 100%;
 }
 .logo {
+  display: inline-flex;
+  align-items: center;
   font-weight: 700;
   font-size: 1.1rem;
+}
+.logo-img {
+  max-height: 36px;
+  width: auto;
+  object-fit: contain;
+  display: block;
 }
 .nav-links {
   display: flex;

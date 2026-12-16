@@ -3,6 +3,7 @@ require_once __DIR__ . '/api/database.php';
 
 $portfolioCms = [];
 $portfolioSectionOrder = ['home', 'about', 'experience', 'skills', 'projects', 'education', 'contact'];
+$portfolioNavbarLogoRaw = '';
 
 function portfolioCleanContent($value)
 {
@@ -37,9 +38,16 @@ try {
     ) {
         $portfolioSectionOrder = $portfolioSavedOrder;
     }
+    $portfolioLogoStatement = $portfolioDb->prepare('SELECT setting_value FROM portfolio_cms_settings WHERE setting_key = :key');
+    $portfolioLogoStatement->execute(['key' => 'navbar_logo']);
+    $portfolioLogoResult = $portfolioLogoStatement->fetchColumn();
+    if (is_string($portfolioLogoResult)) {
+        $portfolioNavbarLogoRaw = trim($portfolioLogoResult);
+    }
 } catch (Throwable $exception) {
     $portfolioCms = [];
     $portfolioSectionOrder = ['home', 'about', 'experience', 'skills', 'projects', 'education', 'contact'];
+    $portfolioNavbarLogoRaw = '';
 }
 
 function portfolioEscape($value): string
@@ -113,6 +121,36 @@ $portfolioContactDetails = array_values(array_filter([
 $portfolioFeaturedProject = $portfolioProjects[0] ?? [];
 $portfolioFeaturedImage = portfolioImage($portfolioFeaturedProject['image'] ?? '');
 $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? ''));
+
+function portfolioDeriveInitials(string $headline): string
+{
+    $words = preg_split('/\s+/u', trim($headline), -1, PREG_SPLIT_NO_EMPTY);
+    if (!$words) {
+        return 'GM';
+    }
+    $upper = function (string $str): string {
+        return function_exists('mb_strtoupper') ? mb_strtoupper($str, 'UTF-8') : strtoupper($str);
+    };
+    $sub = function (string $str, int $len): string {
+        return function_exists('mb_substr') ? mb_substr($str, 0, $len, 'UTF-8') : substr($str, 0, $len);
+    };
+    if (count($words) >= 2) {
+        return $upper($sub($words[0], 1) . $sub($words[1], 1));
+    }
+    return $upper($sub($words[0], 2));
+}
+
+$portfolioBrandInitials = portfolioDeriveInitials((string) ($portfolioHome['headline'] ?? ''));
+$portfolioNavbarLogo = portfolioImage($portfolioNavbarLogoRaw);
+$portfolioNavLabels = [
+    'home' => 'Home',
+    'about' => 'About',
+    'experience' => 'Experience',
+    'skills' => 'Skills',
+    'projects' => 'Projects',
+    'education' => 'Education',
+    'contact' => 'Contact',
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -133,18 +171,21 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
     <!-- ============ NAVIGATION ============ -->
     <header class="navbar">
         <div class="container nav-inner">
-            <a href="#home" class="logo">GM</a>
+            <a href="#home" class="logo">
+                <?php if ($portfolioNavbarLogo !== ''): ?>
+                    <img src="<?= portfolioEscape($portfolioNavbarLogo) ?>" alt="<?= portfolioEscape($portfolioBrandInitials) ?> logo" class="logo-img">
+                <?php else: ?>
+                    <?= portfolioEscape($portfolioBrandInitials) ?>
+                <?php endif; ?>
+            </a>
             <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <nav class="nav-links" id="navLinks">
-                <a href="#home">Home</a>
-                <a href="#about">About</a>
-                <a href="#experience">Experience</a>
-                <a href="#skills">Skills</a>
-                <a href="#projects">Projects</a>
-                <a href="#education">Education</a>
-                <a href="#contact">Contact</a>
+                <?php foreach ($portfolioSectionOrder as $navSectionId):
+                    if (!isset($portfolioNavLabels[$navSectionId])) continue; ?>
+                    <a href="#<?= portfolioEscape($navSectionId) ?>"><?= portfolioEscape($portfolioNavLabels[$navSectionId]) ?></a>
+                <?php endforeach; ?>
             </nav>
         </div>
     </header>

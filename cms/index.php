@@ -405,6 +405,44 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !isset($_POST['cms_login
         $notice = 'Your session token expired. Refresh the page and try again.';
     } elseif ($cmsAuthorized) {
         try {
+            if (isset($_POST['save_navbar_logo'])) {
+                $prevLogoStmt = $db->prepare('SELECT setting_value FROM portfolio_cms_settings WHERE setting_key = :key LIMIT 1');
+                $prevLogoStmt->execute(['key' => 'navbar_logo']);
+                $prevLogoVal = (string) ($prevLogoStmt->fetchColumn() ?: '');
+                $prevLogoIds = cmsExtractDbImageIds($prevLogoVal);
+
+                $navbarLogo = textValue($_POST['existing_navbar_logo'] ?? '');
+                $savedLogo = storeImage($db, $_FILES['navbar_logo'] ?? null);
+                if ($savedLogo !== null) {
+                    $navbarLogo = $savedLogo;
+                }
+
+                $statement = $db->prepare('INSERT INTO portfolio_cms_settings (setting_key, setting_value) VALUES (:key, :value) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)');
+                $statement->execute(['key' => 'navbar_logo', 'value' => $navbarLogo]);
+
+                if ($prevLogoIds !== []) {
+                    $newLogoIds = cmsExtractDbImageIds($navbarLogo);
+                    $removedIds = array_diff($prevLogoIds, $newLogoIds);
+                    if ($removedIds !== []) {
+                        $stillUsedIds = [];
+                        foreach ($db->query('SELECT content_json FROM portfolio_cms_content')->fetchAll() as $rowJson) {
+                            foreach (cmsExtractDbImageIds(json_decode((string) ($rowJson['content_json'] ?? ''), true)) as $usedId) {
+                                $stillUsedIds[$usedId] = true;
+                            }
+                        }
+                        $deleteStmt = $db->prepare('DELETE FROM portfolio_images WHERE id = :id');
+                        foreach ($removedIds as $orphanId) {
+                            if (!isset($stillUsedIds[$orphanId])) {
+                                $deleteStmt->execute(['id' => $orphanId]);
+                            }
+                        }
+                    }
+                }
+
+                cmsSetNotice('Navbar logo saved.', $isHttps);
+                header('Location: index.php?section=layout');
+                exit;
+            }
             if (isset($_POST['save_order'])) {
                 $submittedOrder = $_POST['order'] ?? [];
                 $validOrder = is_array($submittedOrder)
@@ -566,6 +604,7 @@ if ($selectedSection !== 'layout' && !isset($sections[$selectedSection])) {
 }
 $allContent = [];
 $sectionOrder = array_keys($sections);
+$navbarLogo = '';
 if ($db !== null) {
     try {
         foreach ($db->query('SELECT section_key, content_json FROM portfolio_cms_content')->fetchAll() as $record) {
@@ -585,9 +624,24 @@ if ($db !== null) {
         ) {
             $sectionOrder = $savedOrder;
         }
+        $logoStatement = $db->prepare('SELECT setting_value FROM portfolio_cms_settings WHERE setting_key = :key');
+        $logoStatement->execute(['key' => 'navbar_logo']);
+        $savedLogo = $logoStatement->fetchColumn();
+        if (is_string($savedLogo)) {
+            $navbarLogo = trim($savedLogo);
+        }
     } catch (Throwable $exception) {
         $dbError = 'The CMS tables could not be read. Check database permissions.';
     }
+}
+$headlineForInitials = (string) ($allContent['home']['headline'] ?? '');
+$headlineWords = preg_split('/\s+/u', trim($headlineForInitials), -1, PREG_SPLIT_NO_EMPTY);
+if ($headlineWords && count($headlineWords) >= 2) {
+    $derivedBrandInitials = strtoupper(substr($headlineWords[0], 0, 1) . substr($headlineWords[1], 0, 1));
+} elseif ($headlineWords && count($headlineWords) === 1) {
+    $derivedBrandInitials = strtoupper(substr($headlineWords[0], 0, 2));
+} else {
+    $derivedBrandInitials = 'GM';
 }
 ?><!DOCTYPE html>
 <html lang="en">
@@ -662,10 +716,44 @@ if ($db !== null) {
                 </div>
             </header>
             <?php if ($selectedSection === 'layout'): ?>
+                <section class="panel" style="margin-bottom:24px;">
+                    <div class="panel-heading">
+                        <h2>Navbar Logo</h2>
+                        <p>By default, the top-left navbar brand displays the first letter of the 1st and 2nd word from your Home headline (currently <strong><?= h($derivedBrandInitials) ?></strong>). Upload a custom logo image below if you want to override it.</p>
+                    </div>
+                    <form method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                        <input type="hidden" name="existing_navbar_logo" value="<?= h($navbarLogo) ?>">
+                        <?php $hasNavbarLogo = cmsIsDisplayableImage($navbarLogo); ?>
+                        <div class="field upload-field">
+                            <label for="navbar-logo-input">Custom Navbar Logo (Optional)</label>
+                            <div class="image-dropzone<?= $hasNavbarLogo ? ' has-preview' : '' ?>">
+                                <?php if ($hasNavbarLogo): ?>
+                                    <div class="image-preview-wrapper">
+                                        <img class="image-preview" src="../<?= h($navbarLogo) ?>" alt="Current navbar logo">
+                                        <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
+                                    </div>
+                                <?php endif; ?>
+                                <div class="dropzone-empty">
+                                    <span class="dropzone-icon" aria-hidden="true"><i class="fa-regular fa-image"></i></span>
+                                    <span>Drag an image here or <button type="button" class="dropzone-browse-link">upload a file</button></span>
+                                </div>
+                                <input id="navbar-logo-input" class="dropzone-file-input" type="file" name="navbar_logo"
+                                    accept="image/jpeg,image/png,image/webp">
+                            </div>
+                            <span class="help">Maximum 2 MB. JPG, PNG, or WEBP. Remove the logo and save to revert to your derived initials (<?= h($derivedBrandInitials) ?>).</span>
+                        </div>
+                        <div class="actions">
+                            <button type="button" class="button secondary clear-fields-btn"><i class="fa-solid fa-eraser" aria-hidden="true"></i>Clear Fields</button>
+                            <button type="button" class="button secondary cancel-changes-btn" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Cancel Changes</button>
+                            <button class="button" type="submit" name="save_navbar_logo" value="1" disabled><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Save Navbar Logo</button>
+                        </div>
+                    </form>
+                </section>
                 <section class="panel">
                     <div class="panel-heading">
                         <h2>Section order</h2>
-                        <p>Move sections to set their display order. The CMS stores this order in MySQL.</p>
+                        <p>Move sections to set their display order in both the page and header navigation. The CMS stores this order in MySQL.</p>
                     </div>
                     <form method="post"><input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
                         <ol class="order-list">
@@ -1923,7 +2011,7 @@ if ($db !== null) {
 
             // Form state watcher for Save & Cancel Changes button enablement
             const watchedForms = Array.from(document.querySelectorAll('form')).map((form) => {
-                const saveButton = form.querySelector('button[name="save_section"], button[name="save_order"]');
+                const saveButton = form.querySelector('button[name="save_section"], button[name="save_order"], button[name="save_navbar_logo"]');
                 const cancelButton = form.querySelector('.cancel-changes-btn');
                 if (!saveButton) return null;
 
