@@ -69,8 +69,17 @@ function portfolioProfileUrl($value, string $baseUrl): string
 
 function portfolioImage($value): string
 {
-    $value = is_string($value) ? $value : '';
-    return strpos($value, 'public/storage/images/') === 0 && strpos($value, '..') === false ? $value : '';
+    $value = is_string($value) ? trim($value) : '';
+    if ($value === '' || strpos($value, '..') !== false) {
+        return '';
+    }
+    if (strpos($value, 'public/storage/images/') === 0) {
+        return $value;
+    }
+    if (preg_match('#^/?api/image\.php\?id=[1-9]\d*$#', $value)) {
+        return ltrim($value, '/');
+    }
+    return '';
 }
 
 $portfolioHome = array_replace([

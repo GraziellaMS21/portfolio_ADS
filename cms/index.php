@@ -85,51 +85,76 @@ function uploadAtIndex(array $files, int $index): ?array
     ];
 }
 
-function storeImage(?array $file, string $folder): ?string
+function cmsIsDisplayableImage($value): bool
+{
+    $value = is_string($value) ? trim($value) : '';
+    if ($value === '' || strpos($value, '..') !== false) {
+        return false;
+    }
+    return strpos($value, 'public/storage/images/') === 0
+        || preg_match('#^/?api/image\.php\?id=[1-9]\d*$#', $value) === 1;
+}
+
+function cmsExtractDbImageIds($value): array
+{
+    $ids = [];
+    if (is_array($value)) {
+        foreach ($value as $item) {
+            foreach (cmsExtractDbImageIds($item) as $id) {
+                $ids[$id] = true;
+            }
+        }
+    } elseif (is_string($value) && preg_match_all('#(?:^|/)api/image\.php\?id=([1-9]\d*)#', $value, $matches)) {
+        foreach ($matches[1] as $id) {
+            $ids[(int) $id] = true;
+        }
+    }
+    return array_keys($ids);
+}
+
+function storeImage(PDO $db, ?array $file): ?string
 {
     if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
     }
-    if (dbEnvValue('VERCEL') !== '' || dbEnvValue('VERCEL_ENV') !== '') {
-        throw new RuntimeException('Image uploads are disabled on Vercel because the serverless filesystem is read-only. Upload images locally in XAMPP and commit them to public/storage/images/.');
-    }
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            throw new RuntimeException('Images must be 2 MB or smaller.');
+        }
         throw new RuntimeException('An image upload failed. Please try again.');
     }
-    if (($file['size'] ?? 0) > 5 * 1024 * 1024 || !is_uploaded_file($file['tmp_name'])) {
-        throw new RuntimeException('Images must be valid uploads smaller than 5 MB.');
+    $tmpName = (string) ($file['tmp_name'] ?? '');
+    $fileSize = (int) ($file['size'] ?? 0);
+    if ($tmpName === '' || !is_uploaded_file($tmpName) || $fileSize <= 0 || $fileSize > 2 * 1024 * 1024) {
+        throw new RuntimeException('Images must be valid uploads of 2 MB or less.');
     }
 
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-    $extensions = [
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmpName);
+    $allowedMimes = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
         'image/webp' => 'webp',
-        'image/gif' => 'gif',
-        'image/svg+xml' => 'svg',
     ];
-    if (!isset($extensions[$mime])) {
-        $clientExt = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
-        if ($clientExt === 'svg') {
-            $extensions[$mime] = 'svg';
-        } else {
-            throw new RuntimeException('Use a JPG, PNG, WEBP, GIF, or SVG image.');
-        }
+    if (!is_string($mime) || !isset($allowedMimes[$mime])) {
+        throw new RuntimeException('Use a valid JPEG, PNG, or WebP image.');
     }
 
-    $relativeDirectory = 'public/storage/images/' . $folder;
-    if ($folder === 'images') {
-        $relativeDirectory = 'public/storage/images';
+    $binary = file_get_contents($tmpName);
+    if (!is_string($binary) || $binary === '') {
+        throw new RuntimeException('The uploaded image could not be read.');
     }
-    $absoluteDirectory = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativeDirectory);
-    if (!is_dir($absoluteDirectory) && !mkdir($absoluteDirectory, 0755, true) && !is_dir($absoluteDirectory)) {
-        throw new RuntimeException('The image storage directory could not be created.');
-    }
-    $filename = $folder . '-' . bin2hex(random_bytes(12)) . '.' . $extensions[$mime];
-    if (!move_uploaded_file($file['tmp_name'], $absoluteDirectory . DIRECTORY_SEPARATOR . $filename)) {
-        throw new RuntimeException('The uploaded image could not be saved.');
-    }
-    return $relativeDirectory . '/' . $filename;
+
+    $originalName = basename((string) ($file['name'] ?? 'upload.' . $allowedMimes[$mime]));
+    $safeName = substr(preg_replace('/[^A-Za-z0-9._-]/', '_', $originalName) ?: ('image.' . $allowedMimes[$mime]), 0, 255);
+
+    $statement = $db->prepare('INSERT INTO portfolio_images (filename, mime_type, file_size, image_data) VALUES (:filename, :mime_type, :file_size, :image_data)');
+    $statement->bindValue(':filename', $safeName, PDO::PARAM_STR);
+    $statement->bindValue(':mime_type', $mime, PDO::PARAM_STR);
+    $statement->bindValue(':file_size', strlen($binary), PDO::PARAM_INT);
+    $statement->bindValue(':image_data', $binary, PDO::PARAM_LOB);
+    $statement->execute();
+
+    return 'api/image.php?id=' . (int) $db->lastInsertId();
 }
 
 function normalizeSkillsForCms(array $rawSkills): array
@@ -268,6 +293,14 @@ try {
         setting_key VARCHAR(80) NOT NULL PRIMARY KEY,
         setting_value LONGTEXT NOT NULL,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    $db->exec('CREATE TABLE IF NOT EXISTS portfolio_images (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        filename VARCHAR(255) NOT NULL,
+        mime_type VARCHAR(64) NOT NULL,
+        file_size INT UNSIGNED NOT NULL,
+        image_data LONGBLOB NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP()
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
 } catch (Throwable $exception) {
     $dbError = 'Could not connect to the portfolio database. Check DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, and DB_SSL.';
@@ -431,7 +464,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !isset($_POST['cms_login
                                         'size' => $_FILES['skill_images']['size'][$catIndex][$skillIndex] ?? 0,
                                     ];
                                 }
-                                $savedImage = storeImage($skillFile, 'skills');
+                                $savedImage = storeImage($db, $skillFile);
                                 $finalImage = $savedImage !== null ? $savedImage : $existingImage;
 
                                 if ($skillTitle !== '' || $finalImage !== '' || $skillDesc !== '') {
@@ -476,7 +509,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !isset($_POST['cms_login
                         if ($sectionKey === 'projects') {
                             $oldImages = $_POST['existing_images'] ?? [];
                             $row['image'] = textValue($oldImages[$rowIndex] ?? '');
-                            $savedImage = storeImage(uploadAtIndex($_FILES['project_images'] ?? [], (int) $rowIndex), 'projects');
+                            $savedImage = storeImage($db, uploadAtIndex($_FILES['project_images'] ?? [], (int) $rowIndex));
                             if ($savedImage !== null) {
                                 $row['image'] = $savedImage;
                             }
@@ -486,13 +519,37 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !isset($_POST['cms_login
                 }
                 if ($sectionKey === 'about') {
                     $content['profile_image'] = textValue($_POST['existing_profile_image'] ?? '');
-                    $savedImage = storeImage($_FILES['profile_image'] ?? null, 'images');
+                    $savedImage = storeImage($db, $_FILES['profile_image'] ?? null);
                     if ($savedImage !== null) {
                         $content['profile_image'] = $savedImage;
                     }
                 }
+                $prevStmt = $db->prepare('SELECT content_json FROM portfolio_cms_content WHERE section_key = :section LIMIT 1');
+                $prevStmt->execute(['section' => $sectionKey]);
+                $prevJson = $prevStmt->fetchColumn();
+                $prevImageIds = is_string($prevJson) ? cmsExtractDbImageIds(json_decode($prevJson, true)) : [];
+
                 $statement = $db->prepare('INSERT INTO portfolio_cms_content (section_key, content_json) VALUES (:section, :content) ON DUPLICATE KEY UPDATE content_json = VALUES(content_json)');
                 $statement->execute(['section' => $sectionKey, 'content' => json_encode($content, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
+
+                if ($prevImageIds !== []) {
+                    $newImageIds = cmsExtractDbImageIds($content);
+                    $removedIds = array_diff($prevImageIds, $newImageIds);
+                    if ($removedIds !== []) {
+                        $stillUsedIds = [];
+                        foreach ($db->query('SELECT content_json FROM portfolio_cms_content')->fetchAll() as $rowJson) {
+                            foreach (cmsExtractDbImageIds(json_decode((string) ($rowJson['content_json'] ?? ''), true)) as $usedId) {
+                                $stillUsedIds[$usedId] = true;
+                            }
+                        }
+                        $deleteStmt = $db->prepare('DELETE FROM portfolio_images WHERE id = :id');
+                        foreach ($removedIds as $orphanId) {
+                            if (!isset($stillUsedIds[$orphanId])) {
+                                $deleteStmt->execute(['id' => $orphanId]);
+                            }
+                        }
+                    }
+                }
                 cmsSetNotice($sections[$sectionKey]['label'] . ' content saved.', $isHttps);
                 header('Location: index.php?section=' . rawurlencode($sectionKey));
                 exit;
@@ -667,15 +724,15 @@ if ($db !== null) {
                             <?php $profileImage = $current['profile_image'] ?? ''; ?><input type="hidden"
                                 name="existing_profile_image" value="<?= h($profileImage) ?>">
                             <div class="field upload-field" style="margin-top:20px"><label for="profile-image">Profile image</label>
-                                <?php if ($profileImage !== '' && strpos($profileImage, 'public/storage/images/') === 0): ?>
+                                <?php if (cmsIsDisplayableImage($profileImage)): ?>
                                     <div class="image-preview-wrapper">
                                         <img class="image-preview" src="../<?= h($profileImage) ?>" alt="Current profile image">
                                         <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
                                     </div>
                                 <?php endif; ?>
                                 <input id="profile-image" type="file" name="profile_image"
-                                    accept="image/jpeg,image/png,image/webp,image/gif"><span class="help">Maximum 5 MB. JPG, PNG,
-                                    WEBP, or GIF.</span>
+                                    accept="image/jpeg,image/png,image/webp"><span class="help">Maximum 2 MB. JPG, PNG,
+                                    or WEBP.</span>
                             </div>
                         <?php endif; ?>
                         <?php if ($selectedSection === 'skills'): ?>
@@ -773,7 +830,7 @@ if ($db !== null) {
                                                                         <input type="hidden"
                                                                                name="skill_categories[<?= (int)$catIdx ?>][skills][<?= (int)$skillIdx ?>][existing_image]"
                                                                                value="<?= h($skill['image'] ?? '') ?>">
-                                                                        <?php if (!empty($skill['image']) && strpos($skill['image'], 'public/storage/images/') === 0): ?>
+                                                                        <?php if (cmsIsDisplayableImage($skill['image'] ?? '')): ?>
                                                                             <div class="image-preview-wrapper">
                                                                                 <img class="image-preview" src="../<?= h($skill['image']) ?>" alt="Skill logo">
                                                                                 <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
@@ -781,8 +838,8 @@ if ($db !== null) {
                                                                         <?php endif; ?>
                                                                         <input type="file"
                                                                                name="skill_images[<?= (int)$catIdx ?>][<?= (int)$skillIdx ?>]"
-                                                                               accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml">
-                                                                        <span class="help">Upload an icon (SVG, PNG, JPG). If empty, standard tech logo or initials will show.</span>
+                                                                               accept="image/jpeg,image/png,image/webp">
+                                                                        <span class="help">Maximum 2 MB. JPG, PNG, or WEBP.</span>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -844,8 +901,8 @@ if ($db !== null) {
                                                        value="">
                                                 <input type="file"
                                                        name="skill_images[__CAT_INDEX__][__SKILL_INDEX__]"
-                                                       accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml">
-                                                <span class="help">Upload an icon (SVG, PNG, JPG). If empty, standard tech logo or initials will show.</span>
+                                                       accept="image/jpeg,image/png,image/webp">
+                                                <span class="help">Maximum 2 MB. JPG, PNG, or WEBP.</span>
                                             </div>
                                         </div>
                                     </div>
@@ -968,15 +1025,15 @@ if ($db !== null) {
                                                 <?php endforeach; ?>
                                                 <?php if ($selectedSection === 'projects'): ?>
                                                     <div class="field full upload-field"><label>Project screenshot</label>
-                                                        <?php if (!empty($row['image']) && strpos($row['image'], 'public/storage/images/projects/') === 0): ?>
+                                                        <?php if (cmsIsDisplayableImage($row['image'] ?? '')): ?>
                                                             <div class="image-preview-wrapper">
                                                                 <img class="image-preview" src="../<?= h($row['image']) ?>" alt="Current project screenshot">
                                                                 <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
                                                             </div>
                                                         <?php endif; ?>
                                                         <input type="file" name="project_images[<?= (int) $rowIndex ?>]"
-                                                            accept="image/jpeg,image/png,image/webp,image/gif"><span class="help">Maximum 5 MB.
-                                                            JPG, PNG, WEBP, or GIF.</span>
+                                                            accept="image/jpeg,image/png,image/webp"><span class="help">Maximum 2 MB.
+                                                            JPG, PNG, or WEBP.</span>
                                                     </div>
                                                 <?php endif; ?>
                                             </div>
@@ -1029,8 +1086,8 @@ if ($db !== null) {
                                             <?php if ($selectedSection === 'projects'): ?>
                                                 <div class="field full upload-field"><label>Project screenshot</label><input type="file"
                                                         name="project_images[__INDEX__]"
-                                                        accept="image/jpeg,image/png,image/webp,image/gif"><span class="help">Maximum 5 MB.
-                                                        JPG, PNG, WEBP, or GIF.</span></div><?php endif; ?>
+                                                        accept="image/jpeg,image/png,image/webp"><span class="help">Maximum 2 MB.
+                                                        JPG, PNG, or WEBP.</span></div><?php endif; ?>
                                         </div>
                                     </div>
                                 </article>
