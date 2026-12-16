@@ -441,6 +441,7 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
                 $featuredTitle = trim((string) ($featuredProj['title'] ?? '')) ?: 'LMS Management System';
                 $featuredDesc = trim((string) ($featuredProj['description'] ?? '')) ?: 'A full-stack learning management platform with role-based access, course modules, assessments, and progress tracking.';
                 $featuredHighlight = trim((string) ($featuredProj['highlight'] ?? '')) ?: 'Featured Full-Stack System';
+                $featuredImage = portfolioImage($featuredProj['image'] ?? '');
                 $featuredTags = array_filter(array_map('trim', explode(',', (string) ($featuredProj['technologies'] ?? 'Laravel, PHP, MySQL, JavaScript, Tailwind CSS'))));
                 $featuredDemoUrl = portfolioSafeUrl($featuredProj['demo_url'] ?? '');
                 $featuredGithubUrl = portfolioSafeUrl($featuredProj['github_url'] ?? '');
@@ -449,63 +450,15 @@ $portfolioFeaturedTitle = trim((string) ($portfolioFeaturedProject['title'] ?? '
 
                 <article class="featured-project-card">
                     <div class="featured-project-grid">
-                        <div class="featured-mockup-pane">
-                            <div class="browser-mockup">
-                                <div class="browser-topbar">
-                                    <div class="browser-dots" aria-hidden="true">
-                                        <span class="dot-red"></span>
-                                        <span class="dot-amber"></span>
-                                        <span class="dot-green"></span>
-                                    </div>
-                                    <span class="browser-url">lms-portal.local/dashboard</span>
-                                    <span class="browser-badge">Laravel + MySQL</span>
-                                </div>
-                                <div class="browser-body">
-                                    <div class="mockup-metrics">
-                                        <div class="mockup-metric">
-                                            <strong>1,240</strong>
-                                            <span>Active Users</span>
-                                        </div>
-                                        <div class="mockup-metric">
-                                            <strong>86</strong>
-                                            <span>Assessments</span>
-                                        </div>
-                                        <div class="mockup-metric">
-                                            <strong>312</strong>
-                                            <span>Materials</span>
-                                        </div>
-                                    </div>
-                                    <div class="mockup-bars">
-                                        <div class="mockup-bar-row">
-                                            <div class="mockup-bar-label">
-                                                <span>Web Engineering &amp; APIs</span>
-                                                <span>88%</span>
-                                            </div>
-                                            <div class="mockup-bar-track">
-                                                <div class="mockup-bar-fill" style="width: 88%"></div>
-                                            </div>
-                                        </div>
-                                        <div class="mockup-bar-row">
-                                            <div class="mockup-bar-label">
-                                                <span>Relational Database Systems</span>
-                                                <span>74%</span>
-                                            </div>
-                                            <div class="mockup-bar-track">
-                                                <div class="mockup-bar-fill" style="width: 74%"></div>
-                                            </div>
-                                        </div>
-                                        <div class="mockup-bar-row">
-                                            <div class="mockup-bar-label">
-                                                <span>Authentication &amp; Role Guards</span>
-                                                <span>95%</span>
-                                            </div>
-                                            <div class="mockup-bar-track">
-                                                <div class="mockup-bar-fill" style="width: 95%"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                        <div class="featured-media-pane">
+                            <?php if ($featuredImage !== ''): ?>
+                                <img src="<?= portfolioEscape($featuredImage) ?>"
+                                    alt="<?= portfolioEscape($featuredTitle) ?> preview"
+                                    loading="lazy">
+                            <?php else: ?>
+                                <div class="featured-media-placeholder">No project preview uploaded</div>
+                            <?php endif; ?>
+                            <span class="featured-media-tint" aria-hidden="true"></span>
                         </div>
 
                         <div class="featured-info-pane">

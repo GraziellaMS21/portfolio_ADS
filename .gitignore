@@ -1,0 +1,7 @@
+.env
+.env.local
+.env.production
+/vendor/
+test.php
+portfolio_db.sql
+portfolio-content-transfer.txt
