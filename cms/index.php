@@ -641,12 +641,15 @@ if ($db !== null) {
                 <nav class="nav-list" aria-label="Settings">
                 <a class="nav-link<?= $selectedSection === 'layout' ? ' active' : '' ?>" href="?section=layout"><span
                     class="nav-icon fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></span>Layout Settings</a>
+                <a class="nav-link" href="../" target="_blank" rel="noopener noreferrer"><span
+                    class="nav-icon fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></span>View Website</a>
+                <?php if (!$isLocalRequest && $configuredCmsPassword !== ''): ?>
+                    <a class="nav-link" href="?logout=1"><span
+                        class="nav-icon fa-solid fa-right-from-bracket" aria-hidden="true"></span>Logout</a>
+                <?php endif; ?>
             </nav>
             <div class="sidebar-footer">
                 Portfolio CMS · <?= $isVercel ? 'TiDB / Vercel' : 'MySQL storage' ?>
-                <?php if (!$isLocalRequest && $configuredCmsPassword !== ''): ?>
-                    <div style="margin-top:8px;"><a href="?logout=1" style="color:var(--accent);font-weight:600;">Sign out</a></div>
-                <?php endif; ?>
             </div>
         </aside>
         <main class="main">
@@ -721,18 +724,25 @@ if ($db !== null) {
                             </div>
                         <?php endif; ?>
                         <?php if ($selectedSection === 'about'): ?>
-                            <?php $profileImage = $current['profile_image'] ?? ''; ?><input type="hidden"
+                            <?php $profileImage = $current['profile_image'] ?? '';
+                            $hasProfilePreview = cmsIsDisplayableImage($profileImage); ?><input type="hidden"
                                 name="existing_profile_image" value="<?= h($profileImage) ?>">
                             <div class="field upload-field" style="margin-top:20px"><label for="profile-image">Profile image</label>
-                                <?php if (cmsIsDisplayableImage($profileImage)): ?>
-                                    <div class="image-preview-wrapper">
-                                        <img class="image-preview" src="../<?= h($profileImage) ?>" alt="Current profile image">
-                                        <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
+                                <div class="image-dropzone<?= $hasProfilePreview ? ' has-preview' : '' ?>">
+                                    <?php if ($hasProfilePreview): ?>
+                                        <div class="image-preview-wrapper">
+                                            <img class="image-preview" src="../<?= h($profileImage) ?>" alt="Current profile image">
+                                            <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
+                                        </div>
+                                    <?php endif; ?>
+                                    <div class="dropzone-empty">
+                                        <span class="dropzone-icon" aria-hidden="true"><i class="fa-regular fa-image"></i></span>
+                                        <span>Drag an image here or <button type="button" class="dropzone-browse-link">upload a file</button></span>
                                     </div>
-                                <?php endif; ?>
-                                <input id="profile-image" type="file" name="profile_image"
-                                    accept="image/jpeg,image/png,image/webp"><span class="help">Maximum 2 MB. JPG, PNG,
-                                    or WEBP.</span>
+                                    <input id="profile-image" class="dropzone-file-input" type="file" name="profile_image"
+                                        accept="image/jpeg,image/png,image/webp">
+                                </div>
+                                <span class="help">Maximum 2 MB. JPG, PNG, or WEBP.</span>
                             </div>
                         <?php endif; ?>
                         <?php if ($selectedSection === 'skills'): ?>
@@ -1024,16 +1034,23 @@ if ($db !== null) {
                                                     </div>
                                                 <?php endforeach; ?>
                                                 <?php if ($selectedSection === 'projects'): ?>
+                                                    <?php $hasProjPreview = cmsIsDisplayableImage($row['image'] ?? ''); ?>
                                                     <div class="field full upload-field"><label>Project screenshot</label>
-                                                        <?php if (cmsIsDisplayableImage($row['image'] ?? '')): ?>
-                                                            <div class="image-preview-wrapper">
-                                                                <img class="image-preview" src="../<?= h($row['image']) ?>" alt="Current project screenshot">
-                                                                <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
+                                                        <div class="image-dropzone<?= $hasProjPreview ? ' has-preview' : '' ?>">
+                                                            <?php if ($hasProjPreview): ?>
+                                                                <div class="image-preview-wrapper">
+                                                                    <img class="image-preview" src="../<?= h($row['image']) ?>" alt="Current project screenshot">
+                                                                    <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
+                                                                </div>
+                                                            <?php endif; ?>
+                                                            <div class="dropzone-empty">
+                                                                <span class="dropzone-icon" aria-hidden="true"><i class="fa-regular fa-image"></i></span>
+                                                                <span>Drag an image here or <button type="button" class="dropzone-browse-link">upload a file</button></span>
                                                             </div>
-                                                        <?php endif; ?>
-                                                        <input type="file" name="project_images[<?= (int) $rowIndex ?>]"
-                                                            accept="image/jpeg,image/png,image/webp"><span class="help">Maximum 2 MB.
-                                                            JPG, PNG, or WEBP.</span>
+                                                            <input class="dropzone-file-input" type="file" name="project_images[<?= (int) $rowIndex ?>]"
+                                                                accept="image/jpeg,image/png,image/webp">
+                                                        </div>
+                                                        <span class="help">Maximum 2 MB. JPG, PNG, or WEBP.</span>
                                                     </div>
                                                 <?php endif; ?>
                                             </div>
@@ -1084,10 +1101,18 @@ if ($db !== null) {
                                                 </div>
                                             <?php endforeach; ?>
                                             <?php if ($selectedSection === 'projects'): ?>
-                                                <div class="field full upload-field"><label>Project screenshot</label><input type="file"
-                                                        name="project_images[__INDEX__]"
-                                                        accept="image/jpeg,image/png,image/webp"><span class="help">Maximum 2 MB.
-                                                        JPG, PNG, or WEBP.</span></div><?php endif; ?>
+                                                <div class="field full upload-field"><label>Project screenshot</label>
+                                                    <div class="image-dropzone">
+                                                        <div class="dropzone-empty">
+                                                            <span class="dropzone-icon" aria-hidden="true"><i class="fa-regular fa-image"></i></span>
+                                                            <span>Drag an image here or <button type="button" class="dropzone-browse-link">upload a file</button></span>
+                                                        </div>
+                                                        <input class="dropzone-file-input" type="file"
+                                                            name="project_images[__INDEX__]"
+                                                            accept="image/jpeg,image/png,image/webp">
+                                                    </div>
+                                                    <span class="help">Maximum 2 MB. JPG, PNG, or WEBP.</span>
+                                                </div><?php endif; ?>
                                         </div>
                                     </div>
                                 </article>
@@ -1129,6 +1154,13 @@ if ($db !== null) {
                     <div class="toast-progress" style="animation-duration: <?= $isSuccess ? '4500ms' : '6500ms' ?>;"></div>
                 </div>
             <?php endif; ?>
+        </div>
+        <!-- Image Preview Lightbox Modal -->
+        <div id="image-modal" class="cms-modal" role="dialog" aria-modal="true" aria-label="Image preview" hidden>
+            <div class="cms-modal-dialog">
+                <button type="button" class="cms-modal-close" id="image-modal-close" aria-label="Close preview">&times;</button>
+                <img id="image-modal-img" class="cms-modal-img" src="" alt="Full size image preview">
+            </div>
         </div>
         <script>
             // --- Requirement 1: Interactive Tag/Chip Inputs ---
@@ -1284,6 +1316,7 @@ if ($db !== null) {
 
                 if (!file || !file.type.startsWith('image/')) return;
 
+                const dropzone = input.closest('.image-dropzone');
                 const previewUrl = URL.createObjectURL(file);
                 let wrapper = uploadField.querySelector('.image-preview-wrapper');
 
@@ -1329,18 +1362,68 @@ if ($db !== null) {
                     removeBtn.innerHTML = '&times;';
                     wrapper.appendChild(removeBtn);
 
-                    input.parentNode.insertBefore(wrapper, input);
+                    if (dropzone) {
+                        dropzone.insertBefore(wrapper, dropzone.firstChild);
+                    } else {
+                        input.parentNode.insertBefore(wrapper, input);
+                    }
+                }
+                if (dropzone) {
+                    dropzone.classList.add('has-preview');
                 }
             });
 
-            // Handle preview 'X' button clicks
+            // Handle dropzone browse link & preview 'X' button & image modal
+            const imageModal = document.getElementById('image-modal');
+            const imageModalImg = document.getElementById('image-modal-img');
+            const imageModalClose = document.getElementById('image-modal-close');
+
+            function closeImageModal() {
+                if (!imageModal) return;
+                imageModal.hidden = true;
+                if (imageModalImg) imageModalImg.src = '';
+            }
+
+            if (imageModalClose) {
+                imageModalClose.addEventListener('click', closeImageModal);
+            }
+            if (imageModal) {
+                imageModal.addEventListener('click', (event) => {
+                    if (event.target === imageModal) {
+                        closeImageModal();
+                    }
+                });
+            }
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && imageModal && !imageModal.hidden) {
+                    closeImageModal();
+                }
+            });
+
             document.addEventListener('click', (event) => {
+                const browseBtn = event.target.closest('.dropzone-browse-link');
+                if (browseBtn) {
+                    const dropzone = browseBtn.closest('.image-dropzone');
+                    const fileInput = dropzone ? dropzone.querySelector('input[type="file"]') : null;
+                    if (fileInput) fileInput.click();
+                    return;
+                }
+
+                const previewImg = event.target.closest('.image-preview');
+                if (previewImg && imageModal && imageModalImg) {
+                    imageModalImg.src = previewImg.src;
+                    imageModalImg.alt = previewImg.alt || 'Full size image preview';
+                    imageModal.hidden = false;
+                    return;
+                }
+
                 const removeBtn = event.target.closest('.preview-remove-btn');
                 if (!removeBtn) return;
 
                 const wrapper = removeBtn.closest('.image-preview-wrapper');
                 if (!wrapper) return;
 
+                const dropzone = wrapper.closest('.image-dropzone');
                 const uploadField = wrapper.closest('.upload-field') || wrapper.parentElement;
                 const fileInput = uploadField ? uploadField.querySelector('input[type="file"]') : null;
                 if (fileInput) {
@@ -1365,6 +1448,9 @@ if ($db !== null) {
                 }
 
                 wrapper.remove();
+                if (dropzone) {
+                    dropzone.classList.remove('has-preview');
+                }
 
                 if (fileInput) {
                     fileInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1372,6 +1458,42 @@ if ($db !== null) {
                     existingInput.dispatchEvent(new Event('change', { bubbles: true }));
                 }
                 watchedForms.forEach(({ updateSaveState }) => updateSaveState());
+            });
+
+            // Drag & drop support for .image-dropzone
+            document.addEventListener('dragover', (event) => {
+                const dropzone = event.target.closest('.image-dropzone');
+                if (!dropzone) return;
+                event.preventDefault();
+                dropzone.classList.add('is-dragover');
+            });
+
+            document.addEventListener('dragleave', (event) => {
+                const dropzone = event.target.closest('.image-dropzone');
+                if (!dropzone) return;
+                if (!dropzone.contains(event.relatedTarget)) {
+                    dropzone.classList.remove('is-dragover');
+                }
+            });
+
+            document.addEventListener('drop', (event) => {
+                const dropzone = event.target.closest('.image-dropzone');
+                if (!dropzone) return;
+                event.preventDefault();
+                dropzone.classList.remove('is-dragover');
+
+                const files = event.dataTransfer && event.dataTransfer.files;
+                const fileInput = dropzone.querySelector('input[type="file"]');
+                if (!files || files.length === 0 || !fileInput) return;
+
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(files[0]);
+                    fileInput.files = dt.files;
+                    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+                } catch {
+                    // Fallback if DataTransfer is restricted
+                }
             });
 
             // --- Drag-and-Drop Unified Reordering (Skills, Layout Settings, Repeaters) ---
@@ -1949,11 +2071,15 @@ if ($db !== null) {
 
                 // Remove image previews
                 form.querySelectorAll('.image-preview-wrapper').forEach((wrapper) => {
+                    const dropzone = wrapper.closest('.image-dropzone');
                     const preview = wrapper.querySelector('.image-preview');
                     if (preview && preview.dataset.objectUrl) {
                         URL.revokeObjectURL(preview.dataset.objectUrl);
                     }
                     wrapper.remove();
+                    if (dropzone) {
+                        dropzone.classList.remove('has-preview');
+                    }
                 });
 
                 // Reset layout order list if applicable
