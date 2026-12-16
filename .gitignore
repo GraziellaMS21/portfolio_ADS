@@ -1,7 +1,14 @@
 .env
-.env.local
-.env.production
+.env.*
+.vercel
 /vendor/
 test.php
 portfolio_db.sql
 portfolio-content-transfer.txt
+*.log
+.DS_Store
+Thumbs.db
+
+*.log
+.DS_Store
+Thumbs.db

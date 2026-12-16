@@ -1,12 +1,17 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/api/database.php';
+
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+
 session_set_cookie_params([
     'httponly' => true,
-    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
-    'samesite' => 'Strict',
+    'secure' => $isHttps,
+    'samesite' => 'Lax',
 ]);
-session_start();
+@session_start();
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: same-origin');
@@ -84,6 +89,9 @@ function storeImage(?array $file, string $folder): ?string
 {
     if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
+    }
+    if (dbEnvValue('VERCEL') !== '' || dbEnvValue('VERCEL_ENV') !== '') {
+        throw new RuntimeException('Image uploads are disabled on Vercel because the serverless filesystem is read-only. Upload images locally in XAMPP and commit them to public/storage/images/.');
     }
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         throw new RuntimeException('An image upload failed. Please try again.');
@@ -249,15 +257,8 @@ $sections = [
 
 $db = null;
 $dbError = '';
-$dbHost = getenv('DB_HOST') ?: '127.0.0.1';
-$dbName = getenv('DB_NAME') ?: 'portfolio_db';
-$dbUser = getenv('DB_USER') ?: 'root';
-$dbPassword = getenv('DB_PASSWORD') ?: '';
 try {
-    $db = new PDO("mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4", $dbUser, $dbPassword, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
+    $db = getDatabaseConnection();
     $db->exec('CREATE TABLE IF NOT EXISTS portfolio_cms_content (
         section_key VARCHAR(40) NOT NULL PRIMARY KEY,
         content_json LONGTEXT NOT NULL,
@@ -269,24 +270,107 @@ try {
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
 } catch (Throwable $exception) {
-    $dbError = 'Could not connect to the portfolio database. Check DB_HOST, DB_NAME, DB_USER, and DB_PASSWORD.';
+    $dbError = 'Could not connect to the portfolio database. Check DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, and DB_SSL.';
     $db = null;
 }
 
-if (empty($_SESSION['cms_csrf'])) {
-    $_SESSION['cms_csrf'] = bin2hex(random_bytes(32));
+$isVercel = dbEnvValue('VERCEL') !== '' || dbEnvValue('VERCEL_ENV') !== '';
+$cmsSecret = dbEnvValue('CMS_SECRET');
+if ($cmsSecret === '') {
+    $cmsSecret = hash('sha256', dbEnvValue('DB_PASSWORD', 'local') . '|' . dbEnvValue('DB_USER', 'root') . '|' . __FILE__);
 }
-$csrf = $_SESSION['cms_csrf'];
+
+function cmsSignValue(string $payload, string $secret): string
+{
+    return $payload . '.' . hash_hmac('sha256', $payload, $secret);
+}
+
+function cmsVerifySignedValue(string $cookieValue, string $secret): ?string
+{
+    $dotPos = strrpos($cookieValue, '.');
+    if ($dotPos === false) {
+        return null;
+    }
+    $payload = substr($cookieValue, 0, $dotPos);
+    $sig = substr($cookieValue, $dotPos + 1);
+    if (!hash_equals(hash_hmac('sha256', $payload, $secret), $sig)) {
+        return null;
+    }
+    return $payload;
+}
+
+function cmsSetCookie(string $name, string $value, int $expires, bool $isHttps): void
+{
+    setcookie($name, $value, [
+        'expires' => $expires,
+        'path' => '/',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+function cmsSetNotice(string $message, bool $isHttps): void
+{
+    $_SESSION['cms_notice'] = $message;
+    cmsSetCookie('cms_notice', base64_encode($message), time() + 60, $isHttps);
+}
+
+$csrf = cmsVerifySignedValue((string) ($_COOKIE['cms_csrf'] ?? ''), $cmsSecret);
+if ($csrf === null) {
+    $csrf = $_SESSION['cms_csrf'] ?? bin2hex(random_bytes(32));
+    $_SESSION['cms_csrf'] = $csrf;
+    cmsSetCookie('cms_csrf', cmsSignValue($csrf, $cmsSecret), 0, $isHttps);
+}
+
 $remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-$cmsAvailableLocally = in_array($remoteAddress, ['127.0.0.1', '::1', '::ffff:127.0.0.1'], true);
+$isLocalRequest = !$isVercel && in_array($remoteAddress, ['127.0.0.1', '::1', '::ffff:127.0.0.1'], true);
+$configuredCmsPassword = dbEnvValue('CMS_PASSWORD');
+
+$cmsAuthorized = $isLocalRequest;
+if (!$cmsAuthorized && $configuredCmsPassword !== '') {
+    $authPayload = cmsVerifySignedValue((string) ($_COOKIE['cms_auth'] ?? ''), $cmsSecret);
+    if ($authPayload !== null && ctype_digit($authPayload) && (int) $authPayload > time()) {
+        $cmsAuthorized = true;
+    }
+}
+
 $notice = $_SESSION['cms_notice'] ?? '';
 unset($_SESSION['cms_notice']);
+if ($notice === '' && !empty($_COOKIE['cms_notice'])) {
+    $decodedNotice = base64_decode((string) $_COOKIE['cms_notice'], true);
+    if (is_string($decodedNotice)) {
+        $notice = $decodedNotice;
+    }
+    cmsSetCookie('cms_notice', '', time() - 3600, $isHttps);
+}
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $dbError === '') {
+if (isset($_GET['logout']) && $_GET['logout'] === '1') {
+    cmsSetCookie('cms_auth', '', time() - 3600, $isHttps);
+    header('Location: index.php');
+    exit;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['cms_login'])) {
+    $postedToken = $_POST['csrf_token'] ?? '';
+    $postedPassword = (string) ($_POST['cms_login_password'] ?? '');
+    if (!is_string($postedToken) || !hash_equals($csrf, $postedToken)) {
+        $notice = 'Your session token expired. Refresh the page and try again.';
+    } elseif ($configuredCmsPassword !== '' && hash_equals($configuredCmsPassword, $postedPassword)) {
+        $expiresAt = time() + 86400;
+        cmsSetCookie('cms_auth', cmsSignValue((string) $expiresAt, $cmsSecret), $expiresAt, $isHttps);
+        header('Location: index.php');
+        exit;
+    } else {
+        $notice = 'Invalid CMS password.';
+    }
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !isset($_POST['cms_login']) && $dbError === '') {
     $postedToken = $_POST['csrf_token'] ?? '';
     if (!is_string($postedToken) || !hash_equals($csrf, $postedToken)) {
         $notice = 'Your session token expired. Refresh the page and try again.';
-    } elseif ($cmsAvailableLocally) {
+    } elseif ($cmsAuthorized) {
         try {
             if (isset($_POST['save_order'])) {
                 $submittedOrder = $_POST['order'] ?? [];
@@ -300,7 +384,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $dbError === '') {
                 }
                 $statement = $db->prepare('INSERT INTO portfolio_cms_settings (setting_key, setting_value) VALUES (:key, :value) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)');
                 $statement->execute(['key' => 'section_order', 'value' => json_encode(array_values($submittedOrder), JSON_THROW_ON_ERROR)]);
-                $_SESSION['cms_notice'] = 'Section order saved.';
+                cmsSetNotice('Section order saved.', $isHttps);
                 header('Location: index.php?section=layout');
                 exit;
             }
@@ -409,7 +493,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $dbError === '') {
                 }
                 $statement = $db->prepare('INSERT INTO portfolio_cms_content (section_key, content_json) VALUES (:section, :content) ON DUPLICATE KEY UPDATE content_json = VALUES(content_json)');
                 $statement->execute(['section' => $sectionKey, 'content' => json_encode($content, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
-                $_SESSION['cms_notice'] = $sections[$sectionKey]['label'] . ' content saved.';
+                cmsSetNotice($sections[$sectionKey]['label'] . ' content saved.', $isHttps);
                 header('Location: index.php?section=' . rawurlencode($sectionKey));
                 exit;
             }
@@ -460,14 +544,30 @@ if ($db !== null) {
 </head>
 
 <body>
-    <?php if (!$cmsAvailableLocally): ?>
+    <?php if (!$cmsAuthorized): ?>
         <main class="login-wrap">
             <section class="login-panel" aria-labelledby="access-title">
                 <div class="eyebrow">Portfolio administration</div>
-                <h1 id="access-title">Local access only</h1>
-                <p>Open the CMS from this computer at <strong>http://localhost/portfolio_ADS/cms/</strong>.</p>
+                <?php if ($configuredCmsPassword !== ''): ?>
+                    <h1 id="access-title">Sign in to CMS</h1>
+                    <p>Enter your CMS password to manage portfolio content.</p>
+                    <?php if ($notice !== ''): ?>
+                        <div class="notice error"><?= h($notice) ?></div>
+                    <?php endif; ?>
+                    <form method="post" style="margin-top:18px;display:grid;gap:14px;">
+                        <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
+                        <div class="field">
+                            <label for="cms-login-password">Password</label>
+                            <input id="cms-login-password" type="password" name="cms_login_password" required autocomplete="current-password">
+                        </div>
+                        <button type="submit" name="cms_login" value="1" class="button">Sign in</button>
+                    </form>
+                <?php else: ?>
+                    <h1 id="access-title">CMS password required</h1>
+                    <p>Set the <strong>CMS_PASSWORD</strong> environment variable in Vercel to enable remote CMS login, or open locally on XAMPP.</p>
+                <?php endif; ?>
                 <?php if ($dbError !== ''): ?>
-                    <div class="notice error"><?= h($dbError) ?></div><?php endif; ?>
+                    <div class="notice error" style="margin-top:14px;"><?= h($dbError) ?></div><?php endif; ?>
             </section>
         </main>
     <?php else: ?>
@@ -485,7 +585,12 @@ if ($db !== null) {
                 <a class="nav-link<?= $selectedSection === 'layout' ? ' active' : '' ?>" href="?section=layout"><span
                     class="nav-icon fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></span>Layout Settings</a>
             </nav>
-            <div class="sidebar-footer">Portfolio CMS · MySQL storage</div>
+            <div class="sidebar-footer">
+                Portfolio CMS · <?= $isVercel ? 'TiDB / Vercel' : 'MySQL storage' ?>
+                <?php if (!$isLocalRequest && $configuredCmsPassword !== ''): ?>
+                    <div style="margin-top:8px;"><a href="?logout=1" style="color:var(--accent);font-weight:600;">Sign out</a></div>
+                <?php endif; ?>
+            </div>
         </aside>
         <main class="main">
             <header class="topbar">

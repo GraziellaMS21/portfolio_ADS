@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+.vercel
+.vscode
+.idea
+portfolio_db.sql
+portfolio-content-transfer.txt
+test.php
+*.log
+.DS_Store
+Thumbs.db

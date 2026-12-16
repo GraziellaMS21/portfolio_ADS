@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "functions": {
+    "api/*.php": {
+      "runtime": "vercel-php@0.7.4"
+    }
+  },
+  "routes": [
+    {
+      "src": "^/public/(.*)$",
+      "dest": "/public/$1"
+    },
+    {
+      "src": "^/assets/(.*)$",
+      "dest": "/assets/$1"
+    },
+    {
+      "src": "^/cms$",
+      "status": 308,
+      "headers": {
+        "Location": "/cms/"
+      }
+    },
+    {
+      "src": "^/cms/$",
+      "dest": "/api/cms.php"
+    },
+    {
+      "src": "^/cms/index\\.php$",
+      "dest": "/api/cms.php"
+    },
+    {
+      "src": "^/$",
+      "dest": "/api/index.php"
+    },
+    {
+      "src": "^/index\\.php$",
+      "dest": "/api/index.php"
+    },
+    {
+      "src": "^/(.*)$",
+      "dest": "/api/index.php"
+    }
+  ]
+}
