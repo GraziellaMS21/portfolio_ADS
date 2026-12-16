@@ -472,6 +472,30 @@ a {
   transform: scale(1.08);
 }
 
+.cms-confirm-dialog {
+  width: min(92vw, 400px);
+  padding: 24px;
+}
+
+.cms-confirm-dialog h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  color: var(--ink);
+}
+
+.cms-confirm-dialog p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.cms-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .preview-remove-btn {
   position: absolute;
   top: -8px;

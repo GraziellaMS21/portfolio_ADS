@@ -644,7 +644,7 @@ if ($db !== null) {
                 <a class="nav-link" href="../" target="_blank" rel="noopener noreferrer"><span
                     class="nav-icon fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></span>View Website</a>
                 <?php if (!$isLocalRequest && $configuredCmsPassword !== ''): ?>
-                    <a class="nav-link" href="?logout=1"><span
+                    <a class="nav-link" href="?logout=1" id="cms-logout-link"><span
                         class="nav-icon fa-solid fa-right-from-bracket" aria-hidden="true"></span>Logout</a>
                 <?php endif; ?>
             </nav>
@@ -836,20 +836,27 @@ if ($db !== null) {
                                                                                value="<?= h($skill['description'] ?? '') ?>"
                                                                                placeholder="e.g., Semantic structure & interactive UI">
                                                                     </div>
+                                                                    <?php $hasSkillPreview = cmsIsDisplayableImage($skill['image'] ?? ''); ?>
                                                                     <div class="field full upload-field skill-upload-field">
                                                                         <label>Skill Logo / Icon</label>
                                                                         <input type="hidden"
                                                                                name="skill_categories[<?= (int)$catIdx ?>][skills][<?= (int)$skillIdx ?>][existing_image]"
                                                                                value="<?= h($skill['image'] ?? '') ?>">
-                                                                        <?php if (cmsIsDisplayableImage($skill['image'] ?? '')): ?>
-                                                                            <div class="image-preview-wrapper">
-                                                                                <img class="image-preview" src="../<?= h($skill['image']) ?>" alt="Skill logo">
-                                                                                <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
+                                                                        <div class="image-dropzone<?= $hasSkillPreview ? ' has-preview' : '' ?>">
+                                                                            <?php if ($hasSkillPreview): ?>
+                                                                                <div class="image-preview-wrapper">
+                                                                                    <img class="image-preview" src="../<?= h($skill['image']) ?>" alt="Skill logo">
+                                                                                    <button type="button" class="preview-remove-btn" aria-label="Remove image">&times;</button>
+                                                                                </div>
+                                                                            <?php endif; ?>
+                                                                            <div class="dropzone-empty">
+                                                                                <span class="dropzone-icon" aria-hidden="true"><i class="fa-regular fa-image"></i></span>
+                                                                                <span>Drag an image here or <button type="button" class="dropzone-browse-link">upload a file</button></span>
                                                                             </div>
-                                                                        <?php endif; ?>
-                                                                        <input type="file"
-                                                                               name="skill_images[<?= (int)$catIdx ?>][<?= (int)$skillIdx ?>]"
-                                                                               accept="image/jpeg,image/png,image/webp">
+                                                                            <input class="dropzone-file-input" type="file"
+                                                                                   name="skill_images[<?= (int)$catIdx ?>][<?= (int)$skillIdx ?>]"
+                                                                                   accept="image/jpeg,image/png,image/webp">
+                                                                        </div>
                                                                         <span class="help">Maximum 2 MB. JPG, PNG, or WEBP.</span>
                                                                     </div>
                                                                 </div>
@@ -910,9 +917,15 @@ if ($db !== null) {
                                                 <input type="hidden"
                                                        name="skill_categories[__CAT_INDEX__][skills][__SKILL_INDEX__][existing_image]"
                                                        value="">
-                                                <input type="file"
-                                                       name="skill_images[__CAT_INDEX__][__SKILL_INDEX__]"
-                                                       accept="image/jpeg,image/png,image/webp">
+                                                <div class="image-dropzone">
+                                                    <div class="dropzone-empty">
+                                                        <span class="dropzone-icon" aria-hidden="true"><i class="fa-regular fa-image"></i></span>
+                                                        <span>Drag an image here or <button type="button" class="dropzone-browse-link">upload a file</button></span>
+                                                    </div>
+                                                    <input class="dropzone-file-input" type="file"
+                                                           name="skill_images[__CAT_INDEX__][__SKILL_INDEX__]"
+                                                           accept="image/jpeg,image/png,image/webp">
+                                                </div>
                                                 <span class="help">Maximum 2 MB. JPG, PNG, or WEBP.</span>
                                             </div>
                                         </div>
@@ -1164,6 +1177,17 @@ if ($db !== null) {
                 <img id="image-modal-img" class="cms-modal-img" src="" alt="Full size image preview">
             </div>
         </div>
+        <!-- Logout Confirmation Modal -->
+        <div id="logout-modal" class="cms-modal" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title" hidden>
+            <div class="cms-modal-dialog cms-confirm-dialog">
+                <h3 id="logout-modal-title">Log out of CMS?</h3>
+                <p>Any unsaved changes on the current page will be lost.</p>
+                <div class="cms-confirm-actions">
+                    <button type="button" class="button secondary" id="logout-modal-cancel">Cancel</button>
+                    <a href="?logout=1" class="button danger" id="logout-modal-confirm">Logout</a>
+                </div>
+            </div>
+        </div>
         <script>
             // --- Requirement 1: Interactive Tag/Chip Inputs ---
             function initTagInput(container) {
@@ -1400,7 +1424,37 @@ if ($db !== null) {
                 if (event.key === 'Escape' && imageModal && !imageModal.hidden) {
                     closeImageModal();
                 }
+                if (event.key === 'Escape' && logoutModal && !logoutModal.hidden) {
+                    closeLogoutModal();
+                }
             });
+
+            // Logout confirmation modal
+            const logoutLink = document.getElementById('cms-logout-link');
+            const logoutModal = document.getElementById('logout-modal');
+            const logoutModalCancel = document.getElementById('logout-modal-cancel');
+
+            function closeLogoutModal() {
+                if (!logoutModal) return;
+                logoutModal.hidden = true;
+            }
+
+            if (logoutLink && logoutModal) {
+                logoutLink.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    logoutModal.hidden = false;
+                });
+            }
+            if (logoutModalCancel) {
+                logoutModalCancel.addEventListener('click', closeLogoutModal);
+            }
+            if (logoutModal) {
+                logoutModal.addEventListener('click', (event) => {
+                    if (event.target === logoutModal) {
+                        closeLogoutModal();
+                    }
+                });
+            }
 
             document.addEventListener('click', (event) => {
                 const browseBtn = event.target.closest('.dropzone-browse-link');
